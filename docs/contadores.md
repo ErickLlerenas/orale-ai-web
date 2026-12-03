@@ -114,7 +114,7 @@ Estado de cuenta resume solo ingresos, gastos e impuestos, con los mismos import
 
 ## Cruce de gastos con el banco
 
-Cada cargo de la cuenta del negocio se identifica con su plataforma: Facebook, Cursor, ChatGPT, Supabase, Claude, Cloudflare y RevenueCat. Los comprobantes confirman el cargo por importe y fecha; los que están en dólares toman los pesos del cargo del banco, aceptando hasta tres días entre el comprobante y el cargo cuando solo hay una opción. Claude, Cloudflare y RevenueCat aparecen en Gastos desde el banco y marcan «Falta» hasta que exista su comprobante.
+Cada cargo de la cuenta del negocio se identifica con su plataforma: Facebook, Cursor, ChatGPT, Supabase, Google Cloud, Claude, Cloudflare, RevenueCat y ElevenLabs. Un gasto cuyo cargo aparece en Banamex se muestra con la tarjeta del negocio. Los comprobantes confirman el cargo por importe y fecha; los que están en dólares toman los pesos del cargo del banco, aceptando hasta tres días entre el comprobante y el cargo cuando solo hay una opción. Claude, Cloudflare, RevenueCat y ElevenLabs aparecen en Gastos desde el banco y marcan «Falta» hasta que exista su comprobante.
 
 Los servicios sin pago en el mes se agrupan en «Sin pagos este mes». Cursor, ChatGPT y Google Ads dejaron de usarse: ya no aparecen ahí (Cursor y ChatGPT desde diciembre de 2026) y solo se muestran en los meses en que hubo un cobro, con su comprobante. Su lectura se conserva para no cambiar los meses ya cerrados. Era prepago, así que la factura y las notas de crédito de fin de mes reflejan consumo del saldo, no un pago.
 
@@ -128,4 +128,4 @@ La vista inicial se carga con una sola petición (`view=all`) sin los archivos o
 
 ## Comprobantes de cargos del banco
 
-Claude, Cloudflare, RevenueCat y Contabilidad no tienen lector propio: el importe sale del cargo de Banamex y el comprobante se sube en su apartado de Gastos, en PDF o XML. Cada archivo se liga al primer cargo del mes de ese apartado que aún no tenga comprobante; subir el mismo archivo otra vez no lo duplica. Se guarda en almacenamiento privado y lo puede descargar quien tenga sesión.
+Claude, Cloudflare, RevenueCat, ElevenLabs y Contabilidad no tienen lector propio: el importe sale del cargo de Banamex y el comprobante se sube en su apartado de Gastos, en PDF o XML. Cada archivo se liga al primer cargo del mes de ese apartado que aún no tenga comprobante; subir el mismo archivo otra vez no lo duplica. Se guarda en almacenamiento privado y lo puede descargar quien tenga sesión.
