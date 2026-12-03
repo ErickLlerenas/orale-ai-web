@@ -2,17 +2,26 @@
 
 ## Para qué existe
 
-`/contadores` es un resumen mensual para los contadores del negocio. Ellos llevan muchos clientes y cada mes piden archivos de gastos y capturas de ingresos. En vez de mandarles por WhatsApp un archivo por plataforma, el dueño hizo esta web por su cuenta (no la pidieron): aquí ven de un vistazo cuánto dinero entró a la cuenta, cuánto se gastó y, de extra, el estado de cuenta del banco, y pueden bajar los originales (reportes, facturas, recibos) si los necesitan. Al dueño le sirve para llevar su contabilidad en orden cada mes.
+`/contadores` es el resumen contable del mes para los contadores. En una sola página ven cuánto dinero entró, cuánto se gastó y el estado de cuenta, y bajan los originales si los necesitan. Reemplaza mandarles archivos y capturas sueltas.
 
-- **Ingresos:** lo que cayó a la cuenta en ese mes, por fecha de depósito, no por mes de ventas.
+- **Dueño (administrador):** sube los archivos de cada plataforma y del banco.
+- **Contadores (lectores):** solo ven y descargan.
+
+Qué muestra cada pestaña:
+
+- **Ingresos:** el dinero que cayó a la cuenta en el mes, por fecha de depósito (no por mes de ventas).
 - **Gastos:** cada cobro con su fecha, tarjeta y comprobante.
-- **Estado de cuenta:** los movimientos del banco del mes.
+- **Estado de cuenta:** los movimientos del banco en el mes.
 
-El dueño entra como administrador y sube los archivos. Los contadores entran como lectores: solo ven y descargan.
+### Qué no es
 
-No es un dashboard, ni una plataforma, ni una app (es la confusión más común al trabajar en ella). Piénsalo como un PDF ordenado que además deja bajar los originales. Lo único interactivo es elegir el mes, cambiar de pestaña y descargar; el administrador, además, sube archivos. No agregar gráficas, métricas, filtros, mensajes, comentarios, estados de aprobación ni pestañas nuevas.
+No es un dashboard ni una app. Piénsalo como un estado de cuenta en PDF que además deja bajar los originales.
 
-Antes de cambiar algo, preguntarse: ¿ayuda al contador a entender más rápido cuánto entró, cuánto salió y de dónde? Si no, no va. Lo que no aplica a un mes no se presenta como faltante: si una plataforma no depositó, se lista en «Sin depósitos este mes», no como archivo pendiente.
+- Nada de gráficas, métricas, filtros, mensajes, comentarios, estados de aprobación ni pestañas nuevas.
+- Lo único interactivo: elegir el mes, cambiar de pestaña, descargar y, el dueño, subir archivos.
+- Lo que no aplica a un mes no se muestra como pendiente: una plataforma sin depósito va en «Sin depósitos este mes».
+
+Antes de cambiar algo, preguntarse: ¿ayuda al contador a ver más rápido cuánto entró, cuánto salió y de dónde? Si no, no va.
 
 ## Cómo funciona
 
