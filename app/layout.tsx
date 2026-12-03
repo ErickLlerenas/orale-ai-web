@@ -3,6 +3,7 @@ import { Plus_Jakarta_Sans } from "next/font/google";
 import {
   brandName,
   brandNamePlain,
+  shareImage,
   siteDescription,
   siteTitle,
   siteUrl,
@@ -31,29 +32,21 @@ export const metadata: Metadata = {
     "cafeterías",
     "puestos de comida",
   ],
-  alternates: { canonical: "/" },
-  robots: { index: true, follow: true },
+  // Sin canonical, openGraph.url ni robots aquí: el layout los heredaría a
+  // todas las páginas. Cada página pública los trae de pageMetadata().
   openGraph: {
     title: siteTitle,
     description: siteDescription,
-    url: "/",
     siteName: brandName,
     locale: "es_MX",
     type: "website",
-    images: [
-      {
-        url: "/og-icon.png",
-        width: 200,
-        height: 200,
-        alt: `${brandName} · ${brandNamePlain}`,
-      },
-    ],
+    images: [shareImage],
   },
   twitter: {
-    card: "summary",
+    card: "summary_large_image",
     title: siteTitle,
     description: siteDescription,
-    images: ["/og-icon.png"],
+    images: [shareImage.url],
   },
   itunes: { appId: stores.appleId },
 };

@@ -30,7 +30,9 @@ export async function generateMetadata({
     title,
     description,
     alternates: { canonical: `/pedir/${params.slug}` },
-    robots: { index: false, follow: false },
+    // Fuera del índice, pero Google sí sigue el enlace «Menú creado con
+    // Órale AI» del pie del menú.
+    robots: { index: false, follow: true },
     // Con logo, la pestaña del navegador muestra el del restaurante en lugar
     // del de Órale AI.
     ...(logo ? { icons: { icon: logo, apple: logo } } : {}),

@@ -1,10 +1,14 @@
 import Footer from "@/components/Footer";
 import Nav from "@/components/Nav";
 import { mxn, pricingNow } from "@/lib/pricing";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata = {
+export const metadata = pageMetadata({
+  path: "/terminos",
   title: "Términos y condiciones · Órale AI",
-};
+  description:
+    "Términos y condiciones de Órale AI: qué incluye cada plan, precios, suscripciones y uso de la app.",
+});
 
 /// Los precios de aquí son los mismos de la portada y cambian el mismo día.
 export const revalidate = 600;
