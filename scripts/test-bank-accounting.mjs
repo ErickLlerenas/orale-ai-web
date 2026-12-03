@@ -45,6 +45,7 @@ test('reconciliation identifies a deposit the Excel does not name by exact amoun
  const cursorView={...v,rows:[{id:'c',date:'2026-09-09',description:'CURSOR',amount:-36396,balance:10000}]};
  const cursor={id:'cursor:A',kind:'cursor',currency:'USD',documentDate:'2026-09-09',receipt:{month:'2026-09',amount:2000},totals:{closing:2000}};
  const fx=bank.reconcileBank(cursorView,[cursor],'2026-09').checks[0];assert.equal(fx.status,'fx');assert.equal(fx.amount,2000);assert.equal(fx.row.amount,-36396);
+ assert.equal(bank.bankCategory({amount:-130000,description:'PAGO INTERBANCARIO REF. 0061126 honorario contadores MISMO DIA'}),'accountant');assert.equal(bank.bankCategory({amount:-130000,description:'PAGO INTERBANCARIO HONORARIOS CONTADORES'}),'accountant');
  assert.equal(bank.bankCategory({amount:-20000,description:'PAYU *GOOGLE CLOUD GCM 221031837'}),'cloud');assert.equal(bank.bankCategory({amount:-21422,description:'ELEVENLABS.IO NEW YORK'}),'elevenlabs');
  const cloudView={...v,rows:[{id:'g',date:'2026-09-05',description:'PAYU *GOOGLE CLOUD GCM 221031837',amount:-20000,balance:10000}]};
  const cloud={id:'cloud:A',kind:'cloud',documentDate:'2026-09-06',receipt:{month:'2026-09'},totals:{closing:20000}};
