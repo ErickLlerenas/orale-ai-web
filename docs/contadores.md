@@ -116,7 +116,7 @@ Estado de cuenta resume solo ingresos, gastos e impuestos, con los mismos import
 
 Cada cargo de la cuenta del negocio se identifica con su plataforma: Facebook, Cursor, ChatGPT, Supabase, Google Cloud, Claude, Cloudflare, RevenueCat y ElevenLabs. Un gasto cuyo cargo aparece en Banamex se muestra con la tarjeta del negocio. Los comprobantes confirman el cargo por importe y fecha; los que están en dólares toman los pesos del cargo del banco, aceptando hasta tres días entre el comprobante y el cargo cuando solo hay una opción. Claude, Cloudflare, RevenueCat y ElevenLabs aparecen en Gastos desde el banco y marcan «Falta» hasta que exista su comprobante.
 
-Los servicios sin pago en el mes se agrupan en «Sin pagos este mes». Cursor, ChatGPT y Google Ads dejaron de usarse: ya no aparecen ahí (Cursor y ChatGPT desde diciembre de 2026) y solo se muestran en los meses en que hubo un cobro, con su comprobante. Su lectura se conserva para no cambiar los meses ya cerrados. Era prepago, así que la factura y las notas de crédito de fin de mes reflejan consumo del saldo, no un pago.
+Los servicios sin pago en el mes se agrupan en «Sin pagos este mes». Cursor, ChatGPT y Google Ads dejaron de usarse: ya no aparecen ahí (Cursor desde noviembre y ChatGPT desde diciembre de 2026, el mes en que cada uno ya no cobró) y solo se muestran en los meses en que hubo un cobro, con su comprobante. Su lectura se conserva para no cambiar los meses ya cerrados. Era prepago, así que la factura y las notas de crédito de fin de mes reflejan consumo del saldo, no un pago.
 
 ## Vista del cierre
 
