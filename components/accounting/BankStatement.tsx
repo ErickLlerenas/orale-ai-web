@@ -1,5 +1,5 @@
 "use client";
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Check, Download } from 'lucide-react';
 import { money, type Report } from '@/lib/accounting/ledger.mjs';
 import { bankLabels, bankDepositTotals, mergeBankDocuments, reconcileBank, type BankDocument } from '@/lib/accounting/bank-ledger.mjs';
@@ -9,15 +9,18 @@ const date=(value:string)=>new Date(`${value}T12:00:00`).toLocaleDateString('es-
 export default function BankStatement({documents,nu,reports,month,loading,onAccountChange,expenses,paidWithNu,nuCharges}:{nuCharges:{id:string;date:string;title:string;amount:number}[];expenses:number;paidWithNu:number;onAccountChange:(account:"negocio"|"personal")=>void;documents:BankDocument[];nu:NuReview;reports:Report[];month:string;loading:boolean}) {
   const [account,setAccount]=useState<'negocio'|'personal'>('negocio');
   const personal=nuView(nu.rows,month,reports);
+  // The personal Nu card only shows up in a month where it paid something for the business or has movements loaded.
+  const hasNu=nuCharges.length>0||personal.rows.length>0;
+  useEffect(()=>{if(!hasNu&&account==='personal'){setAccount('negocio');onAccountChange('negocio');}},[hasNu,account,onAccountChange]);
   const view=mergeBankDocuments(documents,month);
   const reconciliation=reconcileBank(view,reports,month);
   const rows=account==='negocio'?[...reconciliation.rows].reverse():[];
   const card=documents.find(d=>d.cardLast4)?.cardLast4;
   const taxes=rows.reduce((sum,row)=>row.category==='tax'&&row.amount<0?sum-row.amount:sum,0);
   return <>
-    <div className={styles.bankChooser} role="tablist" aria-label="Cuenta bancaria">
+    <div className={`${styles.bankChooser} ${hasNu?'':styles.bankChooserSingle}`} role="tablist" aria-label="Cuenta bancaria">
       <button type="button" role="tab" aria-selected={account==='negocio'} onClick={()=>{setAccount('negocio');onAccountChange('negocio');}} className={styles.bankBusinessTab}>Negocio <small>Banamex{card?` ····${card}`:''}</small></button>
-      <button type="button" role="tab" aria-selected={account==='personal'} onClick={()=>{setAccount('personal');onAccountChange('personal');}} className={styles.bankPersonalTab}>Personal <small>Nu ····0698</small></button>
+      {hasNu&&<button type="button" role="tab" aria-selected={account==='personal'} onClick={()=>{setAccount('personal');onAccountChange('personal');}} className={styles.bankPersonalTab}>Personal <small>Nu ····0698</small></button>}
     </div>
     {account==='negocio' && !loading && view.missing.length>0 && <p className={styles.fileStatus}>Falta: {view.missing.join(' y ')}.</p>}
     {account==='personal' && !loading && <>{personal.rows.length===0?(nuCharges.length===0?<p className={styles.empty}>Sin movimientos cargados.</p>:<div className={`${styles.bankTableWrap} ${styles.bankBusiness}`}><table className={`${styles.bankTable} ${styles.bankRawTable}`}>
