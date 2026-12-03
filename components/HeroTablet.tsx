@@ -12,14 +12,14 @@ export default function HeroTablet() {
     <div className="hero-tablet" aria-hidden="true">
       <TabletFrame>
         <header className="pos-top">
-          <img src="/logo.png" alt="" className="pos-logo" />
+          <img src="/logo-112.png" alt="" className="pos-logo" width="40" height="40" />
           <div><strong>Cocina El Güero</strong><span>Tu negocio, listo para vender</span></div>
         </header>
         <div className="menu-demo">
           <div className="demo-stage demo-photo">
             <span className="demo-label">1 · Fotografía tu menú</span>
             <div className="demo-paper">
-              <small>COCINA EL GÜERO</small><h3>Menú</h3>
+              <small>COCINA EL GÜERO</small><p className="demo-paper-title">Menú</p>
               {products.map((p) => <div key={p.name}><span>{p.name}</span><b>{p.price}</b></div>)}
               <span className="demo-scan" />
             </div>

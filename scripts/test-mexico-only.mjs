@@ -17,8 +17,9 @@ rmSync(dir, { recursive: true, force: true });
 test("Mexican money keeps cents and sharing metadata does not announce countries", () => {
   assert.equal(pesos(1250050), "$12,500.50");
   const graph = softwareJsonLd()["@graph"];
-  assert.equal(graph[0].areaServed, "MX");
-  assert.equal(graph[1].offers.priceCurrency, "MXN");
+  const node = (type) => graph.find((n) => n["@type"] === type);
+  assert.equal(node("Organization").areaServed, "MX");
+  for (const offer of node("SoftwareApplication").offers) assert.equal(offer.priceCurrency, "MXN");
   assert.ok(!/México|Chile|Colombia/i.test(siteTitle + " " + siteDescription));
 });
 test("foreign metrics are rejected before being displayed as Mexican pesos", () => {

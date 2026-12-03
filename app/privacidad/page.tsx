@@ -1,9 +1,13 @@
 import Footer from "@/components/Footer";
 import Nav from "@/components/Nav";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata = {
+export const metadata = pageMetadata({
+  path: "/privacidad",
   title: "Aviso de privacidad · Órale AI",
-};
+  description:
+    "Aviso de privacidad de Órale AI: qué datos de tu negocio se guardan, dónde y para qué.",
+});
 
 export default function Privacy() {
   return (

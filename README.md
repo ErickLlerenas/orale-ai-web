@@ -14,6 +14,7 @@ que consume la analítica de uso anónima desde Supabase.
 |---|---|
 | `/` | Landing pública con footer y enlace a privacidad. |
 | `/privacidad` | Aviso de privacidad (requerido por App Store / Play Store). |
+| `/app-para-meseros`, `/punto-de-venta-para-taqueria`, `/corte-de-caja`, `/menu-digital-pedidos-whatsapp` | Páginas de la landing por tipo de negocio o tema. La lista vive en `lib/landing-pages.ts` (sitemap, pie y enlaces entre ellas); los metadatos salen de `pageMetadata()` en `lib/seo.ts`. Prueba: `node scripts/test-seo.mjs`. |
 | `/negocio` | Panel del dueño (Google). Misma lectura que en la app. |
 | `/admin` | Dashboard de métricas. Protegido con Basic Auth. |
 | `/contadores` | Resumen contable del mes para los contadores: ingresos, gastos y estado de cuenta. El dueño sube; los contadores solo ven y descargan. No es un dashboard. |

@@ -6,7 +6,9 @@ export default function robots(): MetadataRoute.Robots {
     rules: {
       userAgent: "*",
       allow: "/",
-      disallow: ["/admin", "/negocio", "/contadores"],
+      // /negocio no va aquí: su noindex (app/negocio/layout.tsx) solo cuenta
+      // si Google puede leer la página.
+      disallow: ["/admin", "/contadores"],
     },
     sitemap: `${siteUrl}/sitemap.xml`,
   };

@@ -8,52 +8,33 @@ import {
   Wallet,
   WifiOff,
 } from "lucide-react";
+import DownloadCta from "@/components/DownloadCta";
+import Faq, { type FaqItem } from "@/components/Faq";
 import Footer from "@/components/Footer";
 import LandingNav from "@/components/LandingNav";
 import HeroTablet from "@/components/HeroTablet";
+import { BasePlanCard, ProPlanCard } from "@/components/PlanCards";
 import ProSyncVisual from "@/components/ProSyncVisual";
 import OnlineStoreVisual from "@/components/OnlineStoreVisual";
+import SolutionLinks from "@/components/SolutionLinks";
 import StoreBadges from "@/components/StoreBadges";
-import { discountPct, mxn, pricingNow, type PlanAmounts } from "@/lib/pricing";
-import { softwareJsonLd } from "@/lib/seo";
+import { mxn, pricingNow, type PlanSet } from "@/lib/pricing";
+import {
+  pageMetadata,
+  siteDescription,
+  siteTitle,
+  softwareJsonLd,
+} from "@/lib/seo";
 
 /// Cada cuánto se regenera el HTML estático. Es lo que hace que los precios
 /// cambien solos el día del aumento sin necesidad de un deploy.
 export const revalidate = 600;
 
-/// Precio mensual y anual de un plan, con el precio que viene tachado al lado
-/// mientras la promoción siga viva.
-///
-/// El tachado es el precio FUTURO, no uno que se haya cobrado antes. Por eso el
-/// aviso de arriba lleva la fecha: sin ese contexto, el tachado se leería como
-/// un precio viejo inventado, que es publicidad engañosa.
-function PlanPrice({ now, next }: { now: PlanAmounts; next?: PlanAmounts }) {
-  return (
-    <>
-      <div className="plan-price">
-        <span className="amount">{mxn(now.monthly)}</span>
-        <span className="period">MXN / mes</span>
-        {next && (
-          <>
-            <s className="amount-next">{mxn(next.monthly)}</s>
-            <span className="plan-discount">
-              −{discountPct(now.monthly, next.monthly)}%
-            </span>
-          </>
-        )}
-      </div>
-      <p className="plan-yearly">
-        o{" "}
-        {next && (
-          <>
-            <s>{mxn(next.yearly)}</s>{" "}
-          </>
-        )}
-        {mxn(now.yearly)} MXN / año
-      </p>
-    </>
-  );
-}
+export const metadata = pageMetadata({
+  path: "/",
+  title: siteTitle,
+  description: siteDescription,
+});
 
 const pillars = [
   {
@@ -119,6 +100,50 @@ const steps = [
   },
 ];
 
+/// Preguntas de la portada. Los precios salen de `pricingNow()`; las 10 ventas
+/// gratis son `freeOrderLimit` en la app.
+function faq(prices: PlanSet): FaqItem[] {
+  return [
+    {
+      q: "¿Es gratis?",
+      a: `Descargarla es gratis y tus primeras 10 ventas también; después, desde ${mxn(prices.base.monthly)} al mes.`,
+    },
+    {
+      q: "¿Funciona sin internet?",
+      a: "Sí. Si se va el internet, puedes seguir registrando pedidos y cobros en tu celular o tablet. La IA sí necesita conexión.",
+    },
+    {
+      q: "¿En qué aparatos funciona?",
+      a: "En iPhone y iPad, Android, Windows y Mac.",
+    },
+    {
+      q: "¿Qué incluye Pro?",
+      a: (
+        <>
+          Meseros que piden desde su celular, comandas a cocina o a caja y tu
+          menú en línea con pedidos por WhatsApp, por {mxn(prices.pro.monthly)}{" "}
+          MXN al mes o {mxn(prices.pro.yearly)} MXN al año. Mira cómo funciona
+          la <a href="/app-para-meseros">app para meseros</a>.
+        </>
+      ),
+    },
+    {
+      q: "¿Necesito impresora de red?",
+      a: "No. Con impresora de red, cocina y barra reciben la comanda al momento. Sin ella, los pedidos de los meseros llegan a la caja y ahí se imprime.",
+    },
+    {
+      q: "¿Hace corte de caja?",
+      a: (
+        <>
+          Sí. Cuentas el efectivo y la app te dice si cuadra, si falta o si
+          sobra. Aquí te explicamos{" "}
+          <a href="/corte-de-caja">cómo hacer el corte de caja</a> paso a paso.
+        </>
+      ),
+    },
+  ];
+}
+
 export default function Home() {
   const { prices, next, promoEndsLabel, increaseOnLabel } = pricingNow();
 
@@ -139,10 +164,12 @@ export default function Home() {
 
           <div className="hero-content">
             <div className="hero-copy">
-              <p className="hero-eyebrow">
-                Punto de venta para negocios de comida
-              </p>
+              {/* El renglón chico va dentro del h1 a propósito: es lo que la
+                  gente busca. Se ve igual que antes (ver .hero h1 .hero-eyebrow). */}
               <h1>
+                <span className="hero-eyebrow">
+                  Punto de venta para restaurantes y taquerías
+                </span>
                 Tu menú listo
                 <br />
                 <em>con una foto.</em>
@@ -201,6 +228,7 @@ export default function Home() {
                 ))}
               </ul>
             </div>
+            <SolutionLinks label="Para tu negocio:" />
           </div>
         </section>
 
@@ -275,39 +303,8 @@ export default function Home() {
               </p>
           )}
           <div className="pricing">
-            <div className="plan-card recommended">
-              <span className="plan-ribbon">Recomendado</span>
-              <h3 className="plan-name">Órale AI</h3>
-              <p className="plan-tagline">Una caja, vende sin internet.</p>
-              <PlanPrice now={prices.base} next={next?.base} />
-              <ul className="plan-list">
-                <li>Órdenes sin límite</li>
-                <li>Menú y reportes con IA</li>
-                <li>Historial y corte de caja</li>
-                <li>Cobra sin internet</li>
-              </ul>
-              <a className="btn btn-primary plan-cta" href="#cta">
-                Empezar
-              </a>
-              <p className="plan-foot">Ideal si vendes desde un solo equipo</p>
-            </div>
-
-            <div className="plan-card featured">
-              <h3 className="plan-name">Órale AI Pro</h3>
-              <p className="plan-tagline">Meseros y tienda en línea.</p>
-              <PlanPrice now={prices.pro} next={next?.pro} />
-              <ul className="plan-list">
-                <li>Incluye todo Órale AI</li>
-                <li>Cada mesero pide desde su celular</li>
-                <li>Las comandas se sincronizan solas</li>
-                <li>Comanda directo a cocina (con impresora de red) o en caja</li>
-                <li>Tienda en línea con pedidos por WhatsApp</li>
-              </ul>
-              <a className="btn btn-pro plan-cta" href="#cta">
-                Quiero Pro
-              </a>
-              <p className="plan-foot">Ambos beneficios en una sola suscripción</p>
-            </div>
+            <BasePlanCard now={prices.base} next={next?.base} />
+            <ProPlanCard now={prices.pro} next={next?.pro} />
           </div>
         </section>
 
@@ -327,33 +324,9 @@ export default function Home() {
           </div>
         </section>
 
-        <section id="cta" className="cta-wrap">
-          <div className="container">
-            <div className="cta">
-              <div className="cta-main">
-                <div className="cta-copy">
-                  <p className="cta-eyebrow">Tu siguiente venta empieza aquí</p>
-                  <h2>Tu negocio.<br /><em>Todo en una app.</em></h2>
-                  <p className="cta-lead">
-                    Carga tu menú, toma pedidos y lleva tus cuentas desde tu
-                    celular o tablet.
-                  </p>
-                  <div className="cta-benefits"><span>Menú con IA</span><span>Mesas y pedidos</span><span>Control de ventas</span></div>
-                </div>
-                <div className="cta-download">
-                  <img src="/logo.png" alt="" width="56" height="56" />
-                  <h3>Descarga Órale AI</h3>
-                  <p>Empieza con tu propio menú.</p>
-                  <StoreBadges />
-                </div>
-              </div>
-              <div id="negocio" className="cta-owner">
-                <div><strong>¿Ya usas Órale AI?</strong><span>Consulta tu negocio si activaste el acceso desde la caja.</span></div>
-                <a href="/negocio">Entrar a mi negocio <span aria-hidden="true">→</span></a>
-              </div>
-            </div>
-          </div>
-        </section>
+        <Faq items={faq(prices)} />
+
+        <DownloadCta />
       </main>
 
       <Footer />
