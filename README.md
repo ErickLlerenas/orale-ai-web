@@ -16,7 +16,7 @@ que consume la analítica de uso anónima desde Supabase.
 | `/privacidad` | Aviso de privacidad (requerido por App Store / Play Store). |
 | `/negocio` | Panel del dueño (Google). Misma lectura que en la app. |
 | `/admin` | Dashboard de métricas. Protegido con Basic Auth. |
-| `/contadores` | Cierre mensual de Google Play. Preparador y lector con accesos separados. |
+| `/contadores` | Resumen contable del mes para los contadores: ingresos, gastos y estado de cuenta. El dueño sube; los contadores solo ven y descargan. No es un dashboard. |
 
 Configuración y flujo mensual: [Contadores](docs/contadores.md).
 
