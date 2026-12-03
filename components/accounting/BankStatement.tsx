@@ -1,11 +1,35 @@
 "use client";
 import { useEffect, useState } from 'react';
-import { Check, Download } from 'lucide-react';
+import { Check, Download, FileSpreadsheet, FileText } from 'lucide-react';
 import { money, type Report } from '@/lib/accounting/ledger.mjs';
 import { bankLabels, bankDepositTotals, mergeBankDocuments, reconcileBank, type BankDocument } from '@/lib/accounting/bank-ledger.mjs';
 import { nuView, nuLabels, type NuReview } from '@/lib/accounting/nu-ledger.mjs';
 import styles from './accounting.module.css';
 const date=(value:string)=>new Date(`${value}T12:00:00`).toLocaleDateString('es-MX',{day:'2-digit',month:'short',year:'numeric'});
+const day=(value:string)=>new Date(`${value}T12:00:00`).toLocaleDateString('es-MX',{day:'numeric',month:'short'});
+const nextDay=(value:string)=>{const d=new Date(`${value}T12:00:00`);d.setDate(d.getDate()+1);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;};
+// Bank originals are grouped the way Banamex offers them: the statement's period (PDF + its movements) and what came after the cut.
+function bankFileGroups(documents:BankDocument[]) {
+  const statements=documents.filter(d=>d.type==='pdf').sort((a,b)=>a.to.localeCompare(b.to));
+  const sheets=documents.filter(d=>d.type==='xlsx').sort((a,b)=>a.from.localeCompare(b.from));
+  const inside=(sheet:BankDocument,statement:BankDocument)=>sheet.from>=statement.from&&sheet.from<=statement.to;
+  const rest=sheets.filter(sheet=>!statements.some(statement=>inside(sheet,statement)));
+  const banamexNames=statements.length===1&&rest.length>0;
+  const groups=statements.map(statement=>({key:statement.id,title:banamexNames?'Periodo anterior':`Corte del ${day(statement.to)}`,range:`${day(statement.from)} – ${date(statement.to)}`,files:[statement,...sheets.filter(sheet=>inside(sheet,statement))]}));
+  const last=statements.at(-1);
+  if(rest.length)groups.push({key:'after',title:banamexNames?'Periodo actual':'Movimientos',range:last?`Desde el ${date(nextDay(last.to))}`:`${day(rest[0].from)} – ${date(rest.reduce((to,sheet)=>sheet.to>to?sheet.to:to,rest[0].to))}`,files:rest});
+  return groups;
+}
+function BankFiles({documents,month}:{documents:BankDocument[];month:string}) {
+  return <div className={styles.bankFiles}>{bankFileGroups(documents).map(group=>{const several=group.files.filter(file=>file.type==='xlsx').length>1;return <section key={group.key} className={styles.bankPeriod}>
+    <h3>{group.title}</h3><small>{group.range}</small>
+    {group.files.map(file=><a key={file.id} className={styles.bankFile} title={file.name} href={`/contadores/bank?month=${month}&source=${file.id}`}>
+      {file.type==='pdf'?<FileText/>:<FileSpreadsheet/>}
+      <span>{file.type==='pdf'?'Estado de cuenta':'Movimientos'}<small>{file.type==='pdf'?'PDF':`Excel${several?` · ${day(file.from)} – ${day(file.to)}`:''}`}</small></span>
+      <Download/>
+    </a>)}
+  </section>;})}</div>;
+}
 export default function BankStatement({documents,nu,reports,month,loading,onAccountChange,expenses,paidWithNu,nuCharges}:{nuCharges:{id:string;date:string;title:string;amount:number}[];expenses:number;paidWithNu:number;onAccountChange:(account:"negocio"|"personal")=>void;documents:BankDocument[];nu:NuReview;reports:Report[];month:string;loading:boolean}) {
   const [account,setAccount]=useState<'negocio'|'personal'>('negocio');
   const personal=nuView(nu.rows,month,reports);
@@ -41,6 +65,7 @@ export default function BankStatement({documents,nu,reports,month,loading,onAcco
       {personal.pending>0&&<tr><th colSpan={2}>Por procesar</th><td>—</td><td><span className={styles.bankOut}>{money(personal.pending)}</span></td></tr>}</tfoot>
       </table></div><details className={styles.bankSources}><summary>Capturas y estado de cuenta · {nu.sources.length}</summary><div className={styles.bankOriginals}>{nu.sources.map(source=><a className={styles.csv} key={source.id} href={`/contadores/nu?month=${month}&source=${source.id}`}><Download/>{source.name}</a>)}</div></details></>}</>}
     {account==='negocio' && (loading?<p className={styles.empty}>Cargando…</p>:rows.length===0?<p className={styles.empty}>Sin movimientos cargados.</p>:<>
+      <BankFiles documents={documents} month={month}/>
       <div className={styles.totals}>
         <div><span>Ingresos</span><strong>{money(bankDepositTotals(rows).platforms)}</strong></div>
         <div><span>Gastos{paidWithNu>0&&<small>Incluye {money(paidWithNu)} pagados con Nu</small>}</span><strong>{money(expenses)}</strong></div>
@@ -64,7 +89,6 @@ export default function BankStatement({documents,nu,reports,month,loading,onAcco
           </tr>)}</tbody>
         </table>
       </div>
-      <div className={styles.bankOriginals}>{documents.map(document=><a className={styles.csv} key={document.id} href={`/contadores/bank?month=${month}&source=${document.id}`}><Download/>{document.name}</a>)}</div>
     </>)}
   </>;
 }
