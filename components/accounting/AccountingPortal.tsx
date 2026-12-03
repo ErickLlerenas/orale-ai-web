@@ -18,6 +18,8 @@ const AdminView = createContext(false);
 const PlatformUpload = createContext<{choose:(title:string)=>void;loaded:Set<string>;busy:boolean}>({choose:()=>{},loaded:new Set(),busy:false});
 const PesoAmounts = createContext<Record<string,number|null>>({});
 const DepositDates = createContext<Record<string,string>>({});
+// Reports whose charge was found in the Banamex business account.
+const BankConfirmed = createContext<Set<string>>(new Set());
 const downloadGuides: Record<string, { href: string; steps: string; file: string; detail: string | null }> = {
   "Google Play": {
     "href": "https://play.google.com/console/u/0/developers/6708397449839658524/download-reports/financial",
@@ -76,6 +78,12 @@ const downloadGuides: Record<string, { href: string; steps: string; file: string
   "RevenueCat": {
     "href": "https://app.revenuecat.com/",
     "steps": "Configuración de la cuenta → Billing → descarga la factura del cobro del mes.",
+    "file": "Archivo: la factura en PDF.",
+    "detail": "Cobra en dólares; el importe en pesos se toma del cargo en Banamex."
+  },
+  "ElevenLabs": {
+    "href": "https://elevenlabs.io/app/subscription",
+    "steps": "Suscripción → historial de facturas → descarga la factura del cobro del mes.",
     "file": "Archivo: la factura en PDF.",
     "detail": "Cobra en dólares; el importe en pesos se toma del cargo en Banamex."
   },
@@ -253,13 +261,14 @@ function ExpenseCard({card}:{card:string}) {
 }
 
 function ExpenseSection({title,reports,month,onDownload,file,fallback="",dollars=false}:{title:string;reports:Report[];month:string;onDownload:(report:Report)=>void;file:string;fallback?:string;dollars?:boolean}) {
+  const confirmed=useContext(BankConfirmed);
   const paid=reports.filter(report=>report.receipt?.month===month&&!report.isAdjustment).sort((a,b)=>a.period.localeCompare(b.period));
   if(paid.length===0)return null;
   const vat=paid.reduce((sum,report)=>sum+(report.totals.tax||0),0);
   return <section className={styles.entry}>
     <div className={styles.row}><h2>{title}</h2></div>
     <ExpenseTable>
-      {paid.map(report=><div key={reportKey(report)}><dt><span>{invoiceDate(report.receipt?.date||report.documentDate||report.period.slice(0,10))}</span><ExpenseCard card={report.receipt?.cardLast4||report.cardLast4||fallback}/><button type="button" className={styles.csv} onClick={()=>onDownload(report)}><Download/>{file}</button></dt><dd>{dollars?<DollarAmount reports={[report]}/>:`${money(report.totals.closing)} MXN`}</dd></div>)}
+      {paid.map(report=><div key={reportKey(report)}><dt><span>{invoiceDate(report.receipt?.date||report.documentDate||report.period.slice(0,10))}</span><ExpenseCard card={report.receipt?.cardLast4||report.cardLast4||(confirmed.has(reportKey(report))?"6271":fallback)}/><button type="button" className={styles.csv} onClick={()=>onDownload(report)}><Download/>{file}</button></dt><dd>{dollars?<DollarAmount reports={[report]}/>:`${money(report.totals.closing)} MXN`}</dd></div>)}
       <div className={styles.deposit}><dt><span>{dollars?"Total":"Total pagado"}</span></dt><dd>{dollars?<DollarAmount reports={paid} total/>:`${money(paid.reduce((sum,report)=>sum+report.totals.closing,0))} MXN`}</dd></div>
     </ExpenseTable>
     {vat>0?<IncludedVatNote amount={vat}/>:<ForeignVatNote name={title}/>}
@@ -353,8 +362,8 @@ export default function AccountingPortal({ role, local = false }: { role: "owner
   const accountantRows=bankRows.filter(r=>r.category==="accountant"&&r.amount<0);
   const pesoAmounts=expensePesos(expenses,[...bankRows,...nuView(nuFiles.rows,month).rows],month);
   const missingPesos=expenses.some(r=>pesoAmounts[reportKey(r)]==null);
-  const claudeRows=bankRows.filter(r=>r.category==="anthropic"&&r.amount<0),cloudflareRows=bankRows.filter(r=>r.category==="cloudflare"&&r.amount<0),revenuecatRows=bankRows.filter(r=>r.category==="revenuecat"&&r.amount<0);
-  const bankExpenseRows=[...accountantRows,...claudeRows,...cloudflareRows,...revenuecatRows];
+  const claudeRows=bankRows.filter(r=>r.category==="anthropic"&&r.amount<0),cloudflareRows=bankRows.filter(r=>r.category==="cloudflare"&&r.amount<0),revenuecatRows=bankRows.filter(r=>r.category==="revenuecat"&&r.amount<0),elevenlabsRows=bankRows.filter(r=>r.category==="elevenlabs"&&r.amount<0);
+  const bankExpenseRows=[...accountantRows,...claudeRows,...cloudflareRows,...revenuecatRows,...elevenlabsRows];
   const paidWithNu=expenses.filter(report=>(report.receipt?.cardLast4||report.cardLast4)==="0698"||report.kind==="google").reduce((sum,report)=>sum+(pesoAmounts[reportKey(report)]||0),0);
   const sectionTitles:Record<string,string>={cursor:"Cursor AI",chatgpt:"ChatGPT",google:"Google Ads",supabase:"Supabase",cloud:"Google Cloud"};
   // What Nu charged for the business: the amount paid on the card, not the invoice rounding.
@@ -366,6 +375,7 @@ export default function AccountingPortal({ role, local = false }: { role: "owner
   const hasPayment=(title:string)=>expenseSections.some(section=>section.title===title&&section.reports.some(report=>report.receipt?.month===month));
   const allReports=[...play.reports,...apple.reports,...stripe.reports,...mercado.reports,...cursor.reports,...facebook.reports,...chatgpt.reports,...google.reports,...cloud.reports,...supabase.reports];
   const reconciliation=reconcileBank(bankView,allReports,month);
+  const bankConfirmed=new Set(reconciliation.checks.filter(check=>check.row).map(check=>check.id));
   const depositDates=Object.fromEntries(reconciliation.checks.filter(check=>check.row&&["play","apple","stripe","mercado"].includes(check.kind)).map(check=>[check.id,check.row!.date]));
   const incomeTotal=paid.reduce((sum,report)=>sum+depositOf(report),0);
   const vatTotal=paid.some(report=>vatDue(report)==null)?null:paid.reduce((sum,report)=>sum+(vatDue(report)||0),0);
@@ -382,7 +392,7 @@ export default function AccountingPortal({ role, local = false }: { role: "owner
     deposits:bankView.rows.length?incomeChecks.filter(check=>!check.row).map(check=>`${bankLabels[check.kind]} ${money(check.amount||0)}`):[],
     unfiled:unfiledDeposits.map(row=>`${bankLabels[row.category]} ${money(row.amount)}`),
     pesos:[...new Set(expenses.filter(report=>pesoAmounts[reportKey(report)]==null).map(report=>bankLabels[report.kind||""]||report.kind||""))],
-    receipts:([["Claude",claudeRows],["Cloudflare",cloudflareRows],["RevenueCat",revenuecatRows]] as [string,BankRow[]][]).filter(([,rows])=>rows.some(row=>!hasReceipt(row))).map(([title])=>title),
+    receipts:([["Claude",claudeRows],["Cloudflare",cloudflareRows],["RevenueCat",revenuecatRows],["ElevenLabs",elevenlabsRows]] as [string,BankRow[]][]).filter(([,rows])=>rows.some(row=>!hasReceipt(row))).map(([title])=>title),
     unidentified,
   });
 
@@ -522,7 +532,7 @@ export default function AccountingPortal({ role, local = false }: { role: "owner
     setTimeout(() => URL.revokeObjectURL(url), 2000);
   }
 
-  return <AdminView.Provider value={role === "owner"}><PesoAmounts.Provider value={pesoAmounts}><DepositDates.Provider value={depositDates}><PlatformUpload.Provider value={{choose:title=>{uploadTarget.current=title;input.current?.click();},busy:busy||loading||bankLoading,loaded:new Set(([ ["Google Play",play.reports],["App Store",apple.reports],["Stripe",stripe.reports],["Mercado Libre Afiliados",mercado.reports],["Cursor AI",cursor.reports],["ChatGPT",chatgpt.reports],["Facebook Ads",facebook.reports],["Google Ads",google.reports],["Supabase",supabase.reports],["Google Cloud",cloud.reports] ] as [string,Report[]][]).filter(([,reports])=>reports.some(r=>r.receipt?.month===month)).map(([title])=>title).concat(Object.entries(receiptCategories).filter(([,category])=>receiptFiles.receipts.some(receipt=>receipt.category===category)).map(([title])=>title)))}}><div className={styles.portal}><main className={styles.main}>
+  return <AdminView.Provider value={role === "owner"}><PesoAmounts.Provider value={pesoAmounts}><DepositDates.Provider value={depositDates}><BankConfirmed.Provider value={bankConfirmed}><PlatformUpload.Provider value={{choose:title=>{uploadTarget.current=title;input.current?.click();},busy:busy||loading||bankLoading,loaded:new Set(([ ["Google Play",play.reports],["App Store",apple.reports],["Stripe",stripe.reports],["Mercado Libre Afiliados",mercado.reports],["Cursor AI",cursor.reports],["ChatGPT",chatgpt.reports],["Facebook Ads",facebook.reports],["Google Ads",google.reports],["Supabase",supabase.reports],["Google Cloud",cloud.reports] ] as [string,Report[]][]).filter(([,reports])=>reports.some(r=>r.receipt?.month===month)).map(([title])=>title).concat(Object.entries(receiptCategories).filter(([,category])=>receiptFiles.receipts.some(receipt=>receipt.category===category)).map(([title])=>title)))}}><div className={styles.portal}><main className={styles.main}>
     <header className={styles.header}>
       <a href="/contadores" className={styles.brand}><Image src="/og-icon.png" alt="" width={44} height={44} className={styles.appIcon} priority/><span>Órale AI<small>Contabilidad</small></span></a>
       <div className={styles.tools}>
@@ -558,6 +568,7 @@ export default function AccountingPortal({ role, local = false }: { role: "owner
       <BankExpenses title="Cloudflare" rows={cloudflareRows} loading={bankLoading} receipts={receiptFiles.receipts} month={month} foreign/>
       <ExpenseSection title="Google Cloud" reports={cloud.reports} month={month} onDownload={download} file="XML"/>
       <BankExpenses title="RevenueCat" rows={revenuecatRows} loading={bankLoading} receipts={receiptFiles.receipts} month={month} foreign/>
+      <BankExpenses title="ElevenLabs" rows={elevenlabsRows} loading={bankLoading} receipts={receiptFiles.receipts} month={month} foreign/>
       <ExpenseSection title="Google Ads" reports={google.reports} month={month} onDownload={download} file="XML" fallback="0698"/>
       <BankExpenses title="Contabilidad" rows={accountantRows} loading={bankLoading} receipts={receiptFiles.receipts} month={month} missing="—" note="La factura de estos honorarios la tienen los contadores."/>
       <NoPayments titles={expenseSections.map(section=>section.title).filter(title=>!hasPayment(title))}/>
@@ -566,5 +577,5 @@ export default function AccountingPortal({ role, local = false }: { role: "owner
     {ready && tab === "banco" && <BankStatement onAccountChange={setBankAccount} documents={bankFiles.documents} nu={nuFiles} reports={allReports} month={month} loading={bankLoading} expenses={expenseTotal} paidWithNu={paidWithNu} nuCharges={nuCharges}/>}
     {uploadReview&&<div className={styles.uploadBackdrop}><section className={styles.uploadReview} role="dialog" aria-modal="true" aria-labelledby="upload-review-title"><h2 id="upload-review-title">Revisar archivos</h2><p>Se guardarán en <strong>{periodName(uploadReview.month)}</strong>.</p><ul>{uploadReview.files.map((file,i)=><li key={i}><strong>{uploadReview.labels[i]}</strong><small>{file.name}</small></li>)}</ul><div><button type="button" onClick={()=>setUploadReview(null)}>Cancelar</button><button type="button" className={styles.primary} onClick={()=>{const review=uploadReview;setUploadReview(null);upload(review.files);}}>Guardar archivos</button></div></section></div>}
     <input ref={input} hidden type="file" multiple accept={tab === "banco" ? ".xlsx,.pdf,application/pdf,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" : ".zip,application/zip,.csv,.txt,.pdf,.xml,text/csv,text/plain,application/pdf,application/xml,text/xml"} onChange={e => reviewUpload(e.target.files)}/>
-  </main></div></PlatformUpload.Provider></DepositDates.Provider></PesoAmounts.Provider></AdminView.Provider>;
+  </main></div></PlatformUpload.Provider></BankConfirmed.Provider></DepositDates.Provider></PesoAmounts.Provider></AdminView.Provider>;
 }

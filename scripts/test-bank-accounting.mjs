@@ -45,6 +45,11 @@ test('reconciliation identifies a deposit the Excel does not name by exact amoun
  const cursorView={...v,rows:[{id:'c',date:'2026-09-09',description:'CURSOR',amount:-36396,balance:10000}]};
  const cursor={id:'cursor:A',kind:'cursor',currency:'USD',documentDate:'2026-09-09',receipt:{month:'2026-09',amount:2000},totals:{closing:2000}};
  const fx=bank.reconcileBank(cursorView,[cursor],'2026-09').checks[0];assert.equal(fx.status,'fx');assert.equal(fx.amount,2000);assert.equal(fx.row.amount,-36396);
+ assert.equal(bank.bankCategory({amount:-20000,description:'PAYU *GOOGLE CLOUD GCM 221031837'}),'cloud');assert.equal(bank.bankCategory({amount:-21422,description:'ELEVENLABS.IO NEW YORK'}),'elevenlabs');
+ const cloudView={...v,rows:[{id:'g',date:'2026-09-05',description:'PAYU *GOOGLE CLOUD GCM 221031837',amount:-20000,balance:10000}]};
+ const cloud={id:'cloud:A',kind:'cloud',documentDate:'2026-09-06',receipt:{month:'2026-09'},totals:{closing:20000}};
+ assert.equal(bank.reconcileBank(cloudView,[cloud],'2026-09').checks[0].status,'matched');
+ assert.equal(bank.reconcileBank(cloudView,[{...cloud,isAdjustment:true}],'2026-09').checks.length,0);
 });
 const pdf=`Switch Banamex\nFecha de corte: 24 de septiembre de 2026\nNúmero de Tarjeta de Débito 0000000000006271\nSaldo anterior $1,100.00\nDepósitos $200.00\nRetiros $100.00\nSaldo al corte $1,200.00\n\f\nDETALLE DE OPERACIONES\nFECHA CONCEPTO RETIROS DEPÓSITOS SALDO\n25 AGO SALDO ANTERIOR 1,100.00\n03 SEP PAGO RECIBIDO DE GOOGLE PAYMENT CORP. 200.00 1,300.00\n24 SEP FACEBOOK 100.00 1,200.00\n* Expresada`;
 test('PDF parser reconciles individual movements with independent statement totals',()=>{
