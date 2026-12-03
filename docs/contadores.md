@@ -1,5 +1,21 @@
 # Cierre mensual de Órale AI
 
+## Para qué existe
+
+`/contadores` es un resumen mensual para los contadores del negocio. Ellos llevan muchos clientes y cada mes piden archivos de gastos y capturas de ingresos. En vez de mandarles por WhatsApp un archivo por plataforma, el dueño hizo esta web por su cuenta (no la pidieron): aquí ven de un vistazo cuánto dinero entró a la cuenta, cuánto se gastó y, de extra, el estado de cuenta del banco, y pueden bajar los originales (reportes, facturas, recibos) si los necesitan. Al dueño le sirve para llevar su contabilidad en orden cada mes.
+
+- **Ingresos:** lo que cayó a la cuenta en ese mes, por fecha de depósito, no por mes de ventas.
+- **Gastos:** cada cobro con su fecha, tarjeta y comprobante.
+- **Estado de cuenta:** los movimientos del banco del mes.
+
+El dueño entra como administrador y sube los archivos. Los contadores entran como lectores: solo ven y descargan.
+
+No es un dashboard, ni una plataforma, ni una app (es la confusión más común al trabajar en ella). Piénsalo como un PDF ordenado que además deja bajar los originales. Lo único interactivo es elegir el mes, cambiar de pestaña y descargar; el administrador, además, sube archivos. No agregar gráficas, métricas, filtros, mensajes, comentarios, estados de aprobación ni pestañas nuevas.
+
+Antes de cambiar algo, preguntarse: ¿ayuda al contador a entender más rápido cuánto entró, cuánto salió y de dónde? Si no, no va. Lo que no aplica a un mes no se presenta como faltante: si una plataforma no depositó, se lista en «Sin depósitos este mes», no como archivo pendiente.
+
+## Cómo funciona
+
 El mes seleccionado es el mes del depósito o pago declarado por el preparador. El periodo original de ventas del archivo se conserva y no decide el mes del cierre. Subir un comprobante supone que se pagó en el mes elegido; no constituye una conciliación bancaria automática.
 
 La vista conserva el diseño de estado de cuenta. Google Play, App Store y Stripe comparten seis renglones: ventas (total con IVA), IVA de ventas, comisión, IVA de comisión, IVA estimado y depósito. No se repite el ingreso después de comisión; los originales descargables conservan el detalle.
@@ -97,7 +113,7 @@ Los servicios sin pago en el mes se agrupan en «Sin pagos este mes». Google Ad
 
 El portal abre siempre en el mes anterior, que es el que se está cerrando. Es informativo: lo usan el administrador, que sube los archivos, y los contadores, que solo consultan. Cada pestaña empieza con sus totales. Debajo del mes aparece una línea con lo que falta, calculada desde los archivos y el banco. Los movimientos de Nu solo se piden si un gasto pagado con Nu aún no tiene su importe en pesos. Si el mes no tiene movimientos de Nu cargados, la pestaña Personal muestra solo los cargos del negocio pagados con Nu y una fila de movimientos personales que no se muestran. Los honorarios de los contadores no se piden: ellos tienen su factura.
 
-Ingresos muestra la fecha del depósito confirmada por Banamex y, en Play y Apple, el mes de las ventas. Gastos conserva cada cobro en su renglón, con fecha, tarjeta y comprobante.
+Ingresos muestra la fecha del depósito confirmada por Banamex y, en Play y Apple, el mes de las ventas. Las plataformas sin depósito en el mes se agrupan en «Sin depósitos este mes», igual que Gastos agrupa «Sin pagos este mes». Si Banamex muestra el depósito de una plataforma que aún no tiene su archivo, la línea de lo que falta lo pide. Gastos conserva cada cobro en su renglón, con fecha, tarjeta y comprobante.
 
 La vista inicial se carga con una sola petición (`view=all`) sin los archivos originales. Cada original se baja al pedir su descarga.
 

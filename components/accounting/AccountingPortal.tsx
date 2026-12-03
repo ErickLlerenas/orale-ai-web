@@ -174,7 +174,7 @@ function vatDue(report: Report) {
   return report.kind === "apple" && missingAppleFiles(report).length > 0 ? null : incomeFigures(report).preliminaryVat;
 }
 
-function AppleFileStatus({ report }: { report?: Report }) {
+function AppleFileStatus({ report }: { report: Report }) {
   const missing = missingAppleFiles(report);
   if (missing.length === 0) return null;
   return <p className={styles.fileStatus} role="status"><strong>{missing.length === 1 ? "Falta 1 archivo" : `Faltan ${missing.length} archivos`}</strong>: {missing.join("; ")}.<span>El desglose de Apple está incompleto.</span></p>;
@@ -297,23 +297,23 @@ function BankExpenses({title,rows,loading,receipts,month,missing="Falta",foreign
   </section>;
 }
 
-function NoPayments({titles}:{titles:string[]}) {
+function NoPayments({titles,heading="Sin pagos este mes"}:{titles:string[];heading?:string}) {
+  const admin=useContext(AdminView);
   if(titles.length===0)return null;
   return <section className={styles.entry}>
-    <div className={styles.row}><h2>Sin pagos este mes</h2></div>
-    <p className={styles.taxNote}>{titles.join(", ")}</p>
-    {titles.map(title=><div className={styles.downloadActions} key={title}><DownloadGuide title={title}/></div>)}
+    <div className={styles.row}><h2>{heading}</h2></div>
+    {!admin&&<p className={styles.taxNote}>{titles.join(", ")}</p>}
+    {admin&&titles.map(title=><div className={styles.downloadActions} key={title}><span className={styles.missing}>{title}</span><DownloadGuide title={title}/></div>)}
   </section>;
 }
 
-function Platform({ title, reports, month, onDownload, card }: { title: string; reports: Report[]; month: string; onDownload: (report: Report) => void; card?: "personal" | "negocio" }) {
-  const paid = reports.filter(report => report.receipt?.month === month);
+// Only platforms that deposited this month get a card; the rest are listed under "Sin depósitos este mes".
+function Platform({ title, reports, month, onDownload, unfiled }: { title: string; reports: Report[]; month: string; onDownload: (report: Report) => void; unfiled: BankRow[] }) {
+  const paid = reports.filter(report => report.receipt?.month === month).sort((a, b) => a.period.localeCompare(b.period));
+  if (paid.length === 0 && unfiled.length === 0) return null;
   return <section className={styles.entry}>
-    <div className={styles.row}>
-      <div className={styles.name}><h2>{title}</h2>{card && <CardTag card={card}/>}</div>
-      {paid.length === 0 && <span className={styles.missing}>Sin archivo</span>}
-    </div>
-    {title === "App Store" && paid.length === 0 && <AppleFileStatus/>}
+    <div className={styles.row}><div className={styles.name}><h2>{title}</h2></div></div>
+    {unfiled.map(row => <p key={row.id} className={styles.fileStatus} role="status"><strong>Falta el archivo</strong> del depósito de {money(row.amount)} del {invoiceDate(row.date)}.</p>)}
     {paid.length === 0 && <div className={styles.downloadActions}><DownloadGuide title={title}/></div>}
     {paid.map(report => <Figures title={title} key={reportKey(report)} report={report} onDownload={onDownload}/>)}
   </section>;
@@ -344,7 +344,8 @@ export default function AccountingPortal({ role, local = false }: { role: "owner
   const [uploadReview,setUploadReview]=useState<{files:File[];labels:string[];month:string;bank:boolean}|null>(null);
   const uploadTarget=useRef("");
   const input = useRef<HTMLInputElement>(null);
-  const paid = [...play.reports, ...apple.reports, ...stripe.reports, ...mercado.reports].filter(report => report.receipt?.month === month);
+  const incomeSections=[{kind:"play",title:"Google Play",reports:play.reports},{kind:"apple",title:"App Store",reports:apple.reports},{kind:"stripe",title:"Stripe",reports:stripe.reports},{kind:"mercado",title:"Mercado Libre Afiliados",reports:mercado.reports}];
+  const paid = incomeSections.flatMap(section => section.reports).filter(report => report.receipt?.month === month);
 
   const expenses=[...cursor.reports,...chatgpt.reports,...facebook.reports,...google.reports,...supabase.reports,...cloud.reports].filter(r=>r.receipt?.month===month&&!r.isAdjustment);
   const bankView=mergeBankDocuments(bankFiles.documents,month);
@@ -368,6 +369,8 @@ export default function AccountingPortal({ role, local = false }: { role: "owner
   const vatTotal=paid.some(report=>vatDue(report)==null)?null:paid.reduce((sum,report)=>sum+(vatDue(report)||0),0);
   const incomeChecks=reconciliation.checks.filter(check=>["play","apple","stripe","mercado"].includes(check.kind));
   const unidentified=reconciliation.rows.filter(row=>row.category==="other").length;
+  // Deposits the bank names (Apple, Play, Stripe, Mercado Libre) that no uploaded report explains yet.
+  const unfiledDeposits=reconciliation.rows.filter(row=>row.amount>0&&!row.check&&incomeSections.some(section=>section.kind===row.category));
   const hasReceipt=(row:BankRow)=>receiptFiles.receipts.some(receipt=>receipt.rowId===row.id);
   const pending=monthPending({
     bankMissing:bankView.missing,
@@ -375,6 +378,7 @@ export default function AccountingPortal({ role, local = false }: { role: "owner
     hasNu:nuFiles.rows.length>0||!expenses.some(report=>(report.receipt?.cardLast4||report.cardLast4)==="0698"&&pesoAmounts[reportKey(report)]==null),
     appleFiles:groupAppleFiles(apple.reports.filter(report=>report.receipt?.month===month).flatMap(report=>missingAppleFiles(report).map(file=>({file,period:monthName(report.period)})))),
     deposits:bankView.rows.length?incomeChecks.filter(check=>!check.row).map(check=>`${bankLabels[check.kind]} ${money(check.amount||0)}`):[],
+    unfiled:unfiledDeposits.map(row=>`${bankLabels[row.category]} ${money(row.amount)}`),
     pesos:[...new Set(expenses.filter(report=>pesoAmounts[reportKey(report)]==null).map(report=>bankLabels[report.kind||""]||report.kind||""))],
     receipts:([["Claude",claudeRows],["Cloudflare",cloudflareRows],["RevenueCat",revenuecatRows]] as [string,BankRow[]][]).filter(([,rows])=>rows.some(row=>!hasReceipt(row))).map(([title])=>title),
     unidentified,
@@ -539,10 +543,8 @@ export default function AccountingPortal({ role, local = false }: { role: "owner
         <div><span>{paid.some(unconfirmedPlay) ? "Total neto" : "Total depositado"}</span><strong>{money(incomeTotal)}</strong></div>
         <div><span>IVA estimado</span><strong>{vatTotal == null ? "Pendiente" : money(vatTotal)}</strong></div>
       </div>}
-      <Platform title="Google Play" reports={play.reports} month={month} onDownload={download}/>
-      <Platform title="App Store" reports={apple.reports} month={month} onDownload={download}/>
-      <Platform title="Stripe" reports={stripe.reports} month={month} onDownload={download}/>
-      <Platform title="Mercado Libre Afiliados" reports={mercado.reports} month={month} onDownload={download}/>
+      {incomeSections.map(section=><Platform key={section.title} title={section.title} reports={section.reports} month={month} onDownload={download} unfiled={unfiledDeposits.filter(row=>row.category===section.kind)}/>)}
+      <NoPayments heading="Sin depósitos este mes" titles={incomeSections.filter(section=>!section.reports.some(report=>report.receipt?.month===month)&&!unfiledDeposits.some(row=>row.category===section.kind)).map(section=>section.title)}/>
     </>}
     {ready && tab === "gastos" && <>
       {(expenses.length>0||bankExpenseRows.length>0)&&<div className={styles.totals}><div><span>Total de gastos{missingPesos&&<small>Faltan cargos en pesos</small>}</span><strong>{bankLoading?"Cargando…":`${money(expenseTotal)} MXN`}</strong></div></div>}
