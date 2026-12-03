@@ -370,7 +370,7 @@ export default function AccountingPortal({ role, local = false }: { role: "owner
   const nuCharges=expenses.filter(report=>(report.receipt?.cardLast4||report.cardLast4)==="0698").map(report=>({id:reportKey(report),date:(report.receipt?.date||report.documentDate||report.period).slice(0,10),title:sectionTitles[report.kind||""]||report.kind||"",amount:report.receipt?.source==="user"||report.receipt?.source==="bank"?report.receipt.amount:pesoAmounts[reportKey(report)]||report.totals.closing})).sort((a,b)=>a.date.localeCompare(b.date));
   const expenseTotal=expenses.reduce((sum,r)=>sum+(pesoAmounts[reportKey(r)]||0),0)+bankExpenseRows.reduce((sum,row)=>sum-row.amount,0);
   // Cursor and ChatGPT are no longer used: after their last month they leave "Sin pagos este mes". Past payments still show.
-  const retiredAfter:Record<string,string>={"Cursor AI":"2026-11","ChatGPT":"2026-11"};
+  const retiredAfter:Record<string,string>={"Cursor AI":"2026-10","ChatGPT":"2026-11"};
   const expenseSections=[{title:"Cursor AI",reports:cursor.reports},{title:"ChatGPT",reports:chatgpt.reports},{title:"Facebook Ads",reports:facebook.reports},{title:"Supabase",reports:supabase.reports},{title:"Google Cloud",reports:cloud.reports}].filter(section=>!(retiredAfter[section.title]&&month>retiredAfter[section.title]));
   const hasPayment=(title:string)=>expenseSections.some(section=>section.title===title&&section.reports.some(report=>report.receipt?.month===month));
   const allReports=[...play.reports,...apple.reports,...stripe.reports,...mercado.reports,...cursor.reports,...facebook.reports,...chatgpt.reports,...google.reports,...cloud.reports,...supabase.reports];
