@@ -284,6 +284,12 @@ function ProductForm({
   const [missing, setMissing] = useState<string | null>(null);
   const [nudges, setNudges] = useState(0);
   const groups = useRef(new Map<string, HTMLFieldSetElement>());
+  // Con tope ("hasta 2 salsas"), al llegar se apagan las que no están
+  // elegidas: quitar una es la salida para cambiar de opinión.
+  const isOff = (o: Product["options"][number], c: { id: string }) =>
+    Boolean(o.multiple && o.max) &&
+    !choiceIds.includes(c.id) &&
+    o.choices.filter((x) => choiceIds.includes(x.id)).length >= o.max!;
   const variant = product.variants.find((v) => v.id === variantId)!;
   const unit =
     variant.price +
@@ -360,7 +366,13 @@ function ProductForm({
                 {name(o.name)}{" "}
                 <small>
                   {o.required ? t("Obligatorio") : t("Opcional")}
-                  {o.multiple ? ` · ${t("Puedes elegir varios")}` : ""}
+                  {o.multiple
+                    ? ` · ${
+                      o.max
+                        ? t("Elige hasta {n}", { n: o.max })
+                        : t("Puedes elegir varios")
+                    }`
+                    : ""}
                 </small>
               </legend>
               {!o.required && !o.multiple && (
@@ -383,12 +395,18 @@ function ProductForm({
                 </label>
               )}
               {o.choices.map((c) => (
-                <label className={styles.option} key={c.id}>
+                <label
+                  className={`${styles.option}${
+                    isOff(o, c) ? ` ${styles.optionOff}` : ""
+                  }`}
+                  key={c.id}
+                >
                   <span>
                     <input
                       type={o.multiple ? "checkbox" : "radio"}
                       name={o.id}
                       checked={choiceIds.includes(c.id)}
+                      disabled={isOff(o, c)}
                       onChange={(e) => {
                         if (e.target.checked && missing === o.id) {
                           setMissing(null);
