@@ -40,6 +40,7 @@ const en: Record<string, string> = {
   Obligatorio: "Required",
   Opcional: "Optional",
   "Puedes elegir varios": "You can choose several",
+  "Elige hasta {n}": "Choose up to {n}",
   "Sin {name}": "No {name}",
   "Sin costo": "Free",
   "Notas para este producto": "Notes for this item",

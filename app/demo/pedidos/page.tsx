@@ -36,6 +36,19 @@ const menu: Menu = {
               { id: "roja", name: "Roja", price: 0 },
             ],
           },
+          {
+            id: "extras",
+            name: "Extras",
+            required: false,
+            multiple: true,
+            max: 2,
+            choices: [
+              { id: "pina", name: "Piña", price: 0 },
+              { id: "cebolla", name: "Cebolla", price: 0 },
+              { id: "cilantro", name: "Cilantro", price: 0 },
+              { id: "queso", name: "Queso", price: 1000 },
+            ],
+          },
         ],
       },
       {

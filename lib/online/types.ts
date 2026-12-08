@@ -13,6 +13,8 @@ export type Product = {
     name: string;
     required: boolean;
     multiple: boolean;
+    /** Tope de opciones del grupo ("hasta 2 salsas"). Sin él, sin límite. */
+    max?: number;
     choices: Choice[];
   }[];
 };

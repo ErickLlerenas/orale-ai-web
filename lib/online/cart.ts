@@ -264,7 +264,11 @@ export function quoteCart(
       const count = choices.filter((c) =>
         option.choices.some((o) => o.id === c.id)
       ).length;
-      if ((option.required && count === 0) || (!option.multiple && count > 1)) {
+      if (
+        (option.required && count === 0) ||
+        (!option.multiple && count > 1) ||
+        (option.multiple && option.max != null && count > option.max)
+      ) {
         throw new CartError("Revisa {option} de {product}.", {
           option: option.name,
           product: product.name,

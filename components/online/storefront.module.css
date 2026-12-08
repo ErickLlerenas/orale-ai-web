@@ -469,6 +469,10 @@ a.infoChip:hover {
   padding: 12px 0;
   border-bottom: 1px solid #edf0f2;
 }
+/* El grupo llegó a su tope: lo no elegido se apaga. */
+.optionOff {
+  opacity: 0.45;
+}
 .option span:first-child {
   display: flex;
   align-items: center;
