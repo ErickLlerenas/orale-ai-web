@@ -448,6 +448,50 @@ test("mixed products use highest complete groups and best single offer without s
   );
   assert.equal(quoteCart(c, rows).discount, 2500);
 });
+test("fixed price of one unit: each unit costs the offer price, extras apart, never more", () => {
+  const c = catalog();
+  c.products.push({
+    ...c.products[0],
+    id: "b",
+    name: "Medio",
+    variants: [{ id: "bv", name: "Normal", price: 1600 }],
+  });
+  // Solo los jueves. 2026-10-15 es jueves; -360 = hora del centro.
+  const p = offer({
+    buy: 1,
+    pay: 1,
+    fixedPriceCents: 2000,
+    daysMask: 8,
+    productIds: ["p", "b"],
+  });
+  c.promotions = [p];
+  const rows = [
+    line({ quantity: 2, choiceIds: ["r"] }),
+    line({ productId: "b", variantId: "bv" }),
+  ];
+  const q = quoteCart(c, rows, new Date("2026-10-15T18:00:00Z"));
+  assert.equal(q.subtotal, 7600);
+  // Dos de 25 bajan a 20; el extra va aparte y el de 16 se queda como está.
+  assert.equal(q.discount, 1000);
+  assert.equal(q.total, 6600);
+  assert.equal(q.promotion, "La Posada");
+  assert.equal(
+    quoteCart(c, rows, new Date("2026-10-14T18:00:00Z")).discount,
+    0,
+  );
+  assert.equal(promotionLabel(p), "1 producto por $20.00");
+  assert.equal(promotionLabel(p, "en"), "1 item for $20.00");
+  const text = promotionConditions(c, p);
+  assert.ok(text.includes("Jue. Participan: Taco, Medio."));
+  assert.ok(text.includes("Extras por separado."));
+  assert.ok(!text.includes("grupos completos"));
+  assert.ok(!promotionConditions(c, p, "en").includes("Complete groups"));
+  // Un combo de un solo producto no existe.
+  c.promotions = [offer({ buy: 1, pay: 1, requireEachProduct: true })];
+  assert.equal(quoteCart(c, [line({ quantity: 2 })]).discount, 0);
+  c.promotions = [offer({ buy: 0, pay: 0 })];
+  assert.equal(quoteCart(c, [line({ quantity: 2 })]).discount, 0);
+});
 test("combo needs one of every selected product and repeats only complete sets", () => {
   const c = catalog();
   c.products.push({

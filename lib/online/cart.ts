@@ -135,8 +135,8 @@ export function promotionLabel(p: Promotion, lang: Lang = "es"): string {
       p.requireEachProduct
         ? "Combo"
         : lang === "en"
-        ? `${p.buy} items for`
-        : `${p.buy} productos por`
+        ? `${p.buy} ${p.buy === 1 ? "item" : "items"} for`
+        : `${p.buy} ${p.buy === 1 ? "producto" : "productos"} por`
     } ${money(p.fixedPriceCents)}`
     : `${p.buy}x${p.pay}`;
 }
@@ -172,15 +172,19 @@ export function promotionConditions(
     .filter((x) => p.choiceIds.includes(x.id));
   const selected = [...new Map(choices.map((x) => [x.id, tr(x.name)])).values()]
     .join(", ");
+  // Precio fijo de una pieza: no hay grupos que completar.
+  const single = p.buy === 1 && !p.requireEachProduct;
   if (lang === "en") {
     return `${promotionSchedule(p, "en")}. ${
       p.requireEachProduct ? "One of each item: " : "Included: "
     }${names}.${
       selected ? ` Requires one of these extras: ${selected}.` : ""
     }${
-      p.fixedPriceCents != null
-        ? " Extras are charged separately. Complete groups only; if the regular price is lower, that one applies."
-        : ""
+      p.fixedPriceCents == null
+        ? ""
+        : single
+        ? " Extras are charged separately. If the regular price is lower, that one applies."
+        : " Extras are charged separately. Complete groups only; if the regular price is lower, that one applies."
     } The best promotion is applied when you confirm your order.`;
   }
   return `${promotionSchedule(p)}. ${
@@ -188,9 +192,11 @@ export function promotionConditions(
   }${names}.${
     selected ? ` Requiere alguno de estos extras: ${selected}.` : ""
   }${
-    p.fixedPriceCents != null
-      ? " Extras por separado. Solo grupos completos; si el precio individual resulta menor, se respeta."
-      : ""
+    p.fixedPriceCents == null
+      ? ""
+      : single
+      ? " Extras por separado. Si el precio normal es menor, se respeta."
+      : " Extras por separado. Solo grupos completos; si el precio individual resulta menor, se respeta."
   } Se aplica la mejor promoción al confirmar el pedido.`;
 }
 
@@ -301,7 +307,9 @@ export function quoteCart(
     );
     let candidate = 0;
     if (promo.fixedPriceCents != null) {
-      if (promo.buy < 2 || promo.fixedPriceCents <= 0) continue;
+      // With buy 1 every unit is its own group: it costs the promotion price
+      // (one dish cheaper on a given day). Combos still need two products.
+      if (promo.buy < 1 || promo.fixedPriceCents <= 0) continue;
       const slots = eligible.flatMap((p) =>
         Array.from(
           { length: p.line.quantity },
