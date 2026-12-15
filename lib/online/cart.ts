@@ -1,4 +1,4 @@
-import type { CartLine, Catalog, Checkout, HoursDay, Product } from "./types";
+import type { CartLine, Catalog, Checkout, Payment, HoursDay, Product } from "./types";
 
 /** Idioma en que el comensal ve la página. El pedido al negocio va siempre en
  * español: los mensajes de este archivo salen en español si no se pide otro. */
@@ -389,6 +389,47 @@ export function checkoutPhone(checkout: Checkout): string {
 const phoneLabel = (digits: string) =>
   `${digits.slice(0, 3)} ${digits.slice(3, 6)} ${digits.slice(6)}`;
 
+export const paymentNames: Record<Payment, string> = {
+  cash: "Efectivo",
+  transfer: "Transferencia",
+  card: "Tarjeta al recibir",
+};
+
+/** Lo que el comprador puede elegir, en el orden en que se enseña. */
+export function paymentOptions(catalog: Catalog): Payment[] {
+  const p = catalog.payments;
+  return [
+    ...(p?.cash ? (["cash"] as const) : []),
+    ...(p?.transfer ? (["transfer"] as const) : []),
+    ...(p?.card ? (["card"] as const) : []),
+  ];
+}
+
+/** La CLABE en bloques de 4, para leerla y compararla sin perderse. */
+export const accountLabel = (account: string) =>
+  account.replace(/(.{4})(?=.)/g, "$1 ");
+
+/**
+ * Cómo va a pagar este pedido, o nada: para recoger no se pregunta, y lo que
+ * el negocio ya no acepta no cuenta.
+ */
+export function checkoutPayment(catalog: Catalog, checkout: Checkout): Payment | undefined {
+  if (checkout.fulfillment !== "delivery") return undefined;
+  return paymentOptions(catalog).find((p) => p === checkout.payment);
+}
+
+function paymentLines(catalog: Catalog, checkout: Checkout): string[] {
+  const payment = checkoutPayment(catalog, checkout);
+  if (!payment) return [];
+  const account = catalog.payments?.transfer;
+  return [
+    `💵 *Forma de pago:* ${paymentNames[payment]}`,
+    ...(payment === "transfer" && account
+      ? [`${account.bank} ${account.account}`, `A nombre de ${account.holder}`]
+      : []),
+  ];
+}
+
 export function whatsappOrder(
   catalog: Catalog,
   lines: CartLine[],
@@ -421,6 +462,16 @@ export function whatsappOrder(
   ) {
     throw new CartError("Escribe tu WhatsApp a 10 dígitos.");
   }
+  // Igual que el WhatsApp: una página abierta antes de esta pregunta no manda
+  // el campo y su pedido entra como antes.
+  if (
+    checkout.fulfillment === "delivery" &&
+    checkout.payment !== undefined &&
+    paymentOptions(catalog).length > 0 &&
+    !checkoutPayment(catalog, checkout)
+  ) {
+    throw new CartError("Elige cómo vas a pagar.");
+  }
   const q = quoteCart(catalog, lines, now);
   const parts = [
     "🛍️ *SOLICITUD DE PEDIDO*",
@@ -452,6 +503,7 @@ export function whatsappOrder(
         "🛵 *Entrega: A domicilio*",
         `*Dirección:* ${checkout.address.trim()}`,
         "Costo de envío por confirmar.",
+        ...paymentLines(catalog, checkout),
       ]
       : [
         "🛍️ *Entrega: Pasar a recoger*",

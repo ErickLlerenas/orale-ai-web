@@ -18,7 +18,7 @@ export default function Privacy() {
 
       <main className="prose">
         <h1>Aviso de privacidad</h1>
-        <p className="muted">Última actualización: noviembre 2026</p>
+        <p className="muted">Última actualización: diciembre 2026</p>
 
         <p>
           Órale AI es un punto de venta para iPhone/iPad, Android, Windows y Mac.
@@ -61,10 +61,11 @@ export default function Privacy() {
         <p>
           <strong>Órale AI Pro (tienda en línea):</strong> al activar Negocio en línea,
           publicas el nombre, teléfono, dirección y catálogo que configures, con precios
-          y fotos. Cualquier persona con el enlace puede consultar el menú mientras
+          y fotos. Si aceptas transferencias, también la cuenta que escribas para
+          recibirlas. Cualquier persona con el enlace puede consultar el menú mientras
           esté disponible. Conservamos una copia en Supabase para servirlo con la app
-          cerrada. El nombre, domicilio, WhatsApp (solo en pedidos a domicilio) y
-          notas que el comprador ingresa se usan para preparar su mensaje de
+          cerrada. El nombre, domicilio, WhatsApp y forma de pago (solo en pedidos a
+          domicilio) y notas que el comprador ingresa se usan para preparar su mensaje de
           WhatsApp y se guardan como solicitud de pedido en Supabase, para que la
           caja del negocio lo reciba; las solicitudes se borran unos 7 días después.
           En un pedido a domicilio, al aceptarlo el negocio guarda al comprador

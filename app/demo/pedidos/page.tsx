@@ -7,6 +7,11 @@ const menu: Menu = {
   updatedAt: "2026-09-25T00:00:00.000Z",
   catalog: {
     acceptsDelivery: true,
+    payments: {
+      cash: true,
+      card: true,
+      transfer: { bank: "BBVA", account: "012345678901234568", holder: "María Ejemplo" },
+    },
     version: 1,
     utcOffsetMinutes: -360,
     name: "Tacos de prueba",

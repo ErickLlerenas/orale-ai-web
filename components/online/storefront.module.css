@@ -658,6 +658,51 @@ a.infoChip:hover {
   align-items: center;
   gap: 8px;
 }
+.payments {
+  display: grid;
+  gap: 12px;
+}
+.payments label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.account {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 10px 12px;
+  margin-top: 14px;
+  padding: 14px;
+  border: 1px solid #cdd3da;
+  border-radius: 10px;
+}
+.account div {
+  display: grid;
+  gap: 3px;
+}
+.account strong {
+  font-variant-numeric: tabular-nums;
+}
+.account button {
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid #cdd3da;
+  border-radius: 999px;
+  background: #fff;
+  color: #20242a;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.account p {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.4;
+  color: #59616b;
+}
 .notice {
   font-size: 14px;
   color: #59616b;

@@ -2,7 +2,7 @@ import "server-only";
 import { createHash } from "node:crypto";
 import { adminClient } from "@/lib/supabase";
 import { MenuError } from "./server";
-import { checkoutPhone, opensLabel, quoteCart, storeHours, whatsappOrder } from "./cart";
+import { checkoutPayment, checkoutPhone, opensLabel, quoteCart, storeHours, whatsappOrder } from "./cart";
 import { siteUrl } from "@/lib/seo";
 import type { Menu, CartLine, Checkout } from "./types";
 
@@ -28,12 +28,15 @@ export async function storeOrder(slug: string, menu: Menu, lines: CartLine[], ch
   }
   whatsappOrder(menu.catalog, lines, checkout, now);
   const q = quoteCart(menu.catalog, lines, now);
+  // Cómo va a pagar, solo si el negocio lo pregunta: la caja lo pone en el
+  // pedido y en el ticket.
+  const payment = checkoutPayment(menu.catalog, checkout);
   const payload = {
     version: 1,
     // phone (10 dígitos) solo si lo hay: la caja lo usa para guardar al
     // cliente. Sin él, el pedido es idéntico al de antes y un reintento con el
     // mismo requestKey no choca con el que ya se guardó.
-    checkout: { name: checkout.name.trim(), fulfillment: checkout.fulfillment, address: checkout.fulfillment === "delivery" ? checkout.address.trim() : "", ...(checkoutPhone(checkout) ? { phone: checkoutPhone(checkout) } : {}) },
+    checkout: { name: checkout.name.trim(), fulfillment: checkout.fulfillment, address: checkout.fulfillment === "delivery" ? checkout.address.trim() : "", ...(checkoutPhone(checkout) ? { phone: checkoutPhone(checkout) } : {}), ...(payment ? { payment } : {}) },
     lines: q.priced.map(p => ({ productId: p.product.id, productName: p.product.name, variantId: p.variant.id, variantName: p.variant.name, variantPrice: p.variant.price, choices: p.choices.map(c => ({id: c.id, name: c.name, price: c.price})), quantity: p.line.quantity, notes: p.line.notes.trim(), total: p.total })),
     subtotal: q.subtotal, discount: q.discount, total: q.total, promotion: q.promotion,
   };

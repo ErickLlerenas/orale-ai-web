@@ -29,6 +29,15 @@ export type Catalog = {
    * regala la más barata de cada grupo. Ver [quoteCart].
    */
   promosFreeCheapest?: boolean;
+  /**
+   * Cómo acepta que le paguen a domicilio. Sin esto el menú no pregunta nada
+   * (como antes). La cuenta se enseña solo a quien elige transferencia.
+   */
+  payments?: {
+    cash?: boolean;
+    card?: boolean;
+    transfer?: { bank: string; account: string; holder: string };
+  };
   /** Lunes a domingo. Sin horario, siempre abierto (como antes). */
   hours?: HoursDay[];
   version: number;
@@ -68,4 +77,8 @@ export type Checkout = {
   address: string;
   /** WhatsApp del comprador; solo se pide a domicilio. */
   phone?: string;
+  /** Cómo va a pagar; solo a domicilio y si el negocio lo pregunta. Vacío
+   * mientras no elige. */
+  payment?: Payment | "";
 };
+export type Payment = "cash" | "transfer" | "card";

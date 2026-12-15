@@ -21,9 +21,12 @@ writeFileSync(
   ).outputText,
 );
 const {
+  accountLabel,
+  checkoutPayment,
   checkoutPhone,
   missingRequiredOption,
   mxPhone,
+  paymentOptions,
   quoteCart,
   whatsappOrder,
   demoPhoneNumber,
@@ -740,4 +743,44 @@ test("inglés: lo que le llega al negocio sigue en español", () => {
   assert.match(result.message, /\*2 × Taco\*/);
   assert.match(result.message, /Entrega: Pasar a recoger/);
   assert.doesNotMatch(result.message, /Your order|Pickup|item/i);
+});
+test("payment choice: asked only for delivery, when the owner turned it on", () => {
+  const transfer = { bank: "BBVA", account: "012345678901234568", holder: "María Ejemplo" };
+  const paid = { ...catalog(), payments: { cash: true, card: true, transfer } };
+  const delivery = {
+    name: "Ana",
+    fulfillment: "delivery",
+    address: "Calle Ejemplo 1",
+    phone: "6181234567",
+    payment: "",
+  };
+  const message = (c, checkout) => whatsappOrder(c, [line()], checkout).message;
+
+  // Sin formas de pago, el mensaje es el de siempre aunque llegue una.
+  assert.deepEqual(paymentOptions(catalog()), []);
+  assert.doesNotMatch(message(catalog(), { ...delivery, payment: "cash" }), /Forma de pago/);
+  assert.equal(checkoutPayment(catalog(), { ...delivery, payment: "cash" }), undefined);
+
+  // Prendidas: hay que elegir una que el negocio acepte.
+  assert.deepEqual(paymentOptions(paid), ["cash", "transfer", "card"]);
+  assert.throws(() => message(paid, delivery), /Elige cómo vas a pagar/);
+  assert.throws(
+    () => message({ ...paid, payments: { cash: true } }, { ...delivery, payment: "card" }),
+    /Elige cómo vas a pagar/,
+  );
+  // Una página abierta antes de la pregunta no manda el campo: entra igual.
+  const { payment: _, ...before } = delivery;
+  assert.doesNotMatch(message(paid, before), /Forma de pago/);
+
+  assert.match(message(paid, { ...delivery, payment: "cash" }), /\*Forma de pago:\* Efectivo/);
+  const byTransfer = message(paid, { ...delivery, payment: "transfer" });
+  assert.match(byTransfer, /\*Forma de pago:\* Transferencia\nBBVA 012345678901234568\nA nombre de María Ejemplo/);
+  // La cuenta va solo a quien la va a usar.
+  assert.doesNotMatch(message(paid, { ...delivery, payment: "card" }), /BBVA/);
+
+  // Para recoger no se pregunta.
+  const pickup = { ...delivery, fulfillment: "pickup", address: "", payment: "transfer" };
+  assert.doesNotMatch(message(paid, pickup), /Forma de pago|BBVA/);
+  assert.equal(checkoutPayment(paid, pickup), undefined);
+  assert.equal(accountLabel(transfer.account), "0123 4567 8901 2345 68");
 });
