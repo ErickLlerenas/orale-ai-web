@@ -71,6 +71,15 @@ const en: Record<string, string> = {
   "10 dígitos": "10 digits",
   "Va en tu pedido para que el negocio te contacte si hace falta.":
     "It goes with your order so the restaurant can reach you if needed.",
+  "¿Cómo vas a pagar?": "How will you pay?",
+  Efectivo: "Cash",
+  Transferencia: "Bank transfer",
+  "Tarjeta al recibir": "Card on delivery",
+  "A nombre de {name}": "Account holder: {name}",
+  Copiar: "Copy",
+  Copiada: "Copied",
+  "Transfiere hasta que el negocio te confirme el total con envío. La cuenta también va en tu mensaje.":
+    "Wait to transfer until the restaurant confirms the total with delivery. The account is also in your message.",
   "Tu pedido se envía cuando presionas “Enviar” en WhatsApp. Espera la confirmación del negocio.":
     "Your order is sent when you tap “Send” in WhatsApp. The message is in Spanish so the restaurant can read it. Wait for their confirmation.",
   "El negocio está cerrado. {opens}": "The restaurant is closed. {opens}",
@@ -100,6 +109,7 @@ const en: Record<string, string> = {
     "Fill in your name and delivery details.",
   "Este negocio solo acepta pedidos para recoger.":
     "This restaurant only takes pickup orders.",
+  "Elige cómo vas a pagar.": "Choose how you will pay.",
   "Escribe tu WhatsApp a 10 dígitos.": "Enter your 10-digit WhatsApp number.",
   "Tu pedido es muy largo. Reduce las notas o divídelo en dos mensajes.":
     "Your order is too long. Shorten the notes or split it into two messages.",

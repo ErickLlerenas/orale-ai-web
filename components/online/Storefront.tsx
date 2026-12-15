@@ -11,8 +11,11 @@ import {
 } from "react";
 import type { CartLine, Checkout, Menu, Product, Catalog } from "@/lib/online/types";
 import {
+  accountLabel,
   checkoutPhone,
   money,
+  paymentNames,
+  paymentOptions,
   missingRequiredOption,
   quoteCart,
   whatsappOrder,
@@ -484,6 +487,7 @@ export default function Storefront({
     fulfillment: "pickup",
     address: "",
     phone: "",
+    payment: "",
   });
   // El WhatsApp del último pedido a domicilio en este celular: el cliente no
   // lo vuelve a escribir. Sin acceso al almacenamiento, el campo sale vacío.
@@ -571,6 +575,9 @@ export default function Storefront({
   const [previewMessage, setPreviewMessage] = useState<string | null>(null);
   const [whatsapp, setWhatsapp] = useState<string | null>(null);
   const catalog = menu.catalog;
+  const payments = paymentOptions(catalog);
+  const account = catalog.payments?.transfer;
+  const [copied, setCopied] = useState(false);
   const [now, setNow] = useState<Date | null>(null);
   useEffect(() => {
     const refresh = () => setNow(new Date());
@@ -1075,6 +1082,52 @@ export default function Storefront({
                       {t("Va en tu pedido para que el negocio te contacte si hace falta.")}
                     </small>
                   </label>
+                )}
+                {checkout.fulfillment === "delivery" && payments.length > 0 && (
+                  <fieldset>
+                    <legend>{t("¿Cómo vas a pagar?")}</legend>
+                    <div className={styles.payments}>
+                      {payments.map((p) => (
+                        <label key={p}>
+                          <input
+                            type="radio"
+                            name="payment"
+                            required
+                            checked={checkout.payment === p}
+                            onChange={() => {
+                              setCheckout({ ...checkout, payment: p });
+                              setWhatsapp(null);
+                              setCopied(false);
+                            }}
+                          />
+                          {t(paymentNames[p])}
+                        </label>
+                      ))}
+                    </div>
+                    {checkout.payment === "transfer" && account && (
+                      <div className={styles.account}>
+                        <div>
+                          <small>{account.bank}</small>
+                          <strong>{accountLabel(account.account)}</strong>
+                          <small>{t("A nombre de {name}", { name: account.holder })}</small>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            try {
+                              await navigator.clipboard.writeText(account.account);
+                              setCopied(true);
+                            } catch {}
+                          }}
+                        >
+                          {copied ? t("Copiada") : t("Copiar")}
+                        </button>
+                        <p>
+                          {t("Transfiere hasta que el negocio te confirme el total con envío. La cuenta también va en tu mensaje.")}
+                        </p>
+                      </div>
+                    )}
+                  </fieldset>
                 )}
                 <p className={styles.notice}>
                   {preview
