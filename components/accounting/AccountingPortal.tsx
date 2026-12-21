@@ -210,14 +210,15 @@ function Figures({ report, onDownload, title }: { report: Report; title: string;
     { label: "IVA trasladado", amount: report.totals.tax },
     { label: "IVA retenido", amount: report.totals.other },
     { label: "ISR retenido", amount: report.totals.debit },
-    { label: unconfirmedPlay(report) ? "Neto del reporte" : "Depositado en tu cuenta", amount: deposit, kind: "deposit" },
+    { label: "IVA estimado", amount: figures.preliminaryVat, hint: "IVA trasladado − IVA retenido", kind: "due" },
+    { label: unconfirmedPlay(report) ? "Neto del reporte" : "Depositado en la cuenta", amount: deposit, kind: "deposit" },
   ] : [
-    { label: "Ventas", amount: figures.sales },
+    { label: "Ventas", amount: figures.sales, hint: "con IVA" },
     { label: "IVA de las ventas", amount: figures.salesVat },
     { label: "Comisión", amount: figures.fee },
     { label: "IVA de la comisión", amount: figures.feeVat },
-    { label: "IVA estimado", amount: figures.preliminaryVat, hint: figures.preliminaryVat == null ? (report.kind === "apple" ? "Faltan archivos de Apple" : "Falta el detalle de ventas") : undefined, kind: "due" },
-    { label: unconfirmedPlay(report) ? "Neto del reporte" : "Depositado en tu cuenta", amount: deposit, kind: "deposit" },
+    { label: "IVA estimado", amount: figures.preliminaryVat, hint: figures.preliminaryVat == null ? (report.kind === "apple" ? "Faltan archivos de Apple" : "Falta el detalle de ventas") : "IVA de las ventas − IVA de la comisión", kind: "due" },
+    { label: unconfirmedPlay(report) ? "Neto del reporte" : "Depositado en la cuenta", amount: deposit, kind: "deposit" },
   ];
   return <>
     <DepositLine report={report}/>
