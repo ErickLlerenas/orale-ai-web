@@ -8,27 +8,33 @@ import styles from './accounting.module.css';
 const date=(value:string)=>new Date(`${value}T12:00:00`).toLocaleDateString('es-MX',{day:'2-digit',month:'short',year:'numeric'});
 const day=(value:string)=>new Date(`${value}T12:00:00`).toLocaleDateString('es-MX',{day:'numeric',month:'short'});
 const nextDay=(value:string)=>{const d=new Date(`${value}T12:00:00`);d.setDate(d.getDate()+1);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;};
-// Bank originals are grouped the way Banamex offers them: the statement's period (PDF + its movements) and what came after the cut.
+// Bank originals are grouped the way Banamex offers them: the statement's period and what came after the cut.
+// A cut's own Excel is not offered: the PDF already has those movements, with more detail.
 function bankFileGroups(documents:BankDocument[]) {
   const statements=documents.filter(d=>d.type==='pdf').sort((a,b)=>a.to.localeCompare(b.to));
   const sheets=documents.filter(d=>d.type==='xlsx').sort((a,b)=>a.from.localeCompare(b.from));
   const inside=(sheet:BankDocument,statement:BankDocument)=>sheet.from>=statement.from&&sheet.from<=statement.to;
   const rest=sheets.filter(sheet=>!statements.some(statement=>inside(sheet,statement)));
   const banamexNames=statements.length===1&&rest.length>0;
-  const groups=statements.map(statement=>({key:statement.id,title:banamexNames?'Periodo anterior':`Corte del ${day(statement.to)}`,range:`${day(statement.from)} – ${date(statement.to)}`,files:[statement,...sheets.filter(sheet=>inside(sheet,statement))]}));
+  const groups=statements.map(statement=>({key:statement.id,title:banamexNames?'Periodo anterior':`Corte del ${day(statement.to)}`,range:`${day(statement.from)} – ${date(statement.to)}`,files:[statement]}));
   const last=statements.at(-1);
   if(rest.length)groups.push({key:'after',title:banamexNames?'Periodo actual':'Movimientos',range:last?`Desde el ${date(nextDay(last.to))}`:`${day(rest[0].from)} – ${date(rest.reduce((to,sheet)=>sheet.to>to?sheet.to:to,rest[0].to))}`,files:rest});
   return groups;
 }
+// One card per file: with a single PDF and a single Excel there is nothing left to nest.
 function BankFiles({documents,month}:{documents:BankDocument[];month:string}) {
-  return <div className={styles.bankFiles}>{bankFileGroups(documents).map(group=>{const several=group.files.filter(file=>file.type==='xlsx').length>1;return <section key={group.key} className={styles.bankPeriod}>
-    <h3>{group.title}</h3><small>{group.range}</small>
-    {group.files.map(file=><a key={file.id} className={styles.bankFile} title={file.name} href={`/contadores/bank?month=${month}&source=${file.id}`}>
-      {file.type==='pdf'?<FileText/>:<FileSpreadsheet/>}
-      <span>{file.type==='pdf'?'Estado de cuenta':'Movimientos'}<small>{file.type==='pdf'?'PDF':`Excel${several?` · ${day(file.from)} – ${day(file.to)}`:''}`}</small></span>
-      <Download/>
-    </a>)}
-  </section>;})}</div>;
+  const groups=bankFileGroups(documents);
+  const cut=groups.length===2&&groups[0].title==='Periodo anterior'?documents.find(d=>d.type==='pdf')?.to:undefined;
+  return <>
+    {cut&&<p className={styles.bankNote}>Banamex corta cada día {Number(cut.slice(8))}. Lo que pasó después del corte va en Movimientos.</p>}
+    <div className={styles.bankFiles}>{groups.flatMap(group=>{const several=group.files.filter(file=>file.type==='xlsx').length>1;return group.files.map(file=>
+      <a key={file.id} className={styles.bankFile} title={file.name} href={`/contadores/bank?month=${month}&source=${file.id}`}>
+        {file.type==='pdf'?<FileText/>:<FileSpreadsheet/>}
+        <span>{file.type==='pdf'?'Estado de cuenta':'Movimientos'}
+          <small>{group.title} · {several?`${day(file.from)} – ${date(file.to)}`:group.range}</small></span>
+        <Download/>
+      </a>);})}</div>
+  </>;
 }
 export default function BankStatement({documents,nu,reports,month,loading,onAccountChange,expenses,paidWithNu,nuCharges}:{nuCharges:{id:string;date:string;title:string;amount:number}[];expenses:number;paidWithNu:number;onAccountChange:(account:"negocio"|"personal")=>void;documents:BankDocument[];nu:NuReview;reports:Report[];month:string;loading:boolean}) {
   const [account,setAccount]=useState<'negocio'|'personal'>('negocio');
