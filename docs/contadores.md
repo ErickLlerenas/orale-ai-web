@@ -27,7 +27,7 @@ Antes de cambiar algo, preguntarse: ¿ayuda al contador a ver más rápido cuán
 
 El mes seleccionado es el mes del depósito o pago declarado por el preparador. El periodo original de ventas del archivo se conserva y no decide el mes del cierre. Subir un comprobante supone que se pagó en el mes elegido; no constituye una conciliación bancaria automática.
 
-La vista conserva el diseño de estado de cuenta. Google Play, App Store y Stripe comparten seis renglones: ventas (total con IVA), IVA de ventas, comisión, IVA de comisión, IVA estimado y depósito. No se repite el ingreso después de comisión; los originales descargables conservan el detalle.
+La vista conserva el diseño de estado de cuenta. Google Play, App Store y Stripe comparten seis renglones: ventas (total con IVA), IVA de ventas, comisión, IVA de comisión, IVA estimado y depósito. No se repite el ingreso después de comisión; los originales descargables conservan el detalle. «Ventas» lleva la aclaración «con IVA» y «IVA estimado» dice de dónde sale (IVA de las ventas − IVA de la comisión). Mercado Libre Afiliados muestra los conceptos de su CFDI y su propio renglón de IVA estimado (IVA trasladado − IVA retenido), para que las tarjetas sumen el IVA estimado del encabezado. El depósito se rotula «Depositado en la cuenta»: quien lee es el contador.
 
 ## Archivos y cálculo
 
