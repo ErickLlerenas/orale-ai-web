@@ -973,7 +973,7 @@ export default function Storefront({
                 </p>
                 {quote.discount > 0 && (
                   <p>
-                    <span>{tr(quote.promotion)}</span>
+                    <span>{quote.promotions.map(tr).join(" + ")}</span>
                     <span>−{money(quote.discount)}</span>
                   </p>
                 )}

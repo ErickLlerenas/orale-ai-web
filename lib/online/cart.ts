@@ -185,7 +185,11 @@ export function promotionConditions(
         : single
         ? " Extras are charged separately. If the regular price is lower, that one applies."
         : " Extras are charged separately. Complete groups only; if the regular price is lower, that one applies."
-    } The best promotion is applied when you confirm your order.`;
+    } ${
+      catalog.promosStack
+        ? "Promotions on different items add up when you confirm your order."
+        : "The best promotion is applied when you confirm your order."
+    }`;
   }
   return `${promotionSchedule(p)}. ${
     p.requireEachProduct ? "Uno de cada producto: " : "Participan: "
@@ -197,7 +201,11 @@ export function promotionConditions(
       : single
       ? " Extras por separado. Si el precio normal es menor, se respeta."
       : " Extras por separado. Solo grupos completos; si el precio individual resulta menor, se respeta."
-  } Se aplica la mejor promoción al confirmar el pedido.`;
+  } ${
+    catalog.promosStack
+      ? "Las promociones de productos distintos se suman al confirmar el pedido."
+      : "Se aplica la mejor promoción al confirmar el pedido."
+  }`;
 }
 
 /** La primera opción obligatoria sin nada elegido; null si ya se puede
@@ -295,9 +303,14 @@ export function quoteCart(
   // Same NxM rule as the POS that published this menu, which rejects the
   // order if its own discount differs. Newer apps (promosFreeCheapest) give
   // away the cheapest units of the whole order; older ones, the cheapest of
-  // each group. Choose the best single promotion, never stack promotions.
-  let discount = 0;
-  let promotion = "";
+  // each group. The same goes for how many promotions apply (promosStack):
+  // older apps charge only the best one.
+  const candidates: {
+    id: string;
+    name: string;
+    amount: number;
+    productIds: Set<string>;
+  }[] = [];
   for (const promo of catalog.promotions) {
     if (!promotionActive(catalog, promo, now)) continue;
     const eligible = priced.filter((p) =>
@@ -358,12 +371,50 @@ export function quoteCart(
         );
       }
     }
-    if (candidate > discount) {
-      discount = candidate;
-      promotion = promo.name;
+    if (candidate > 0) {
+      candidates.push({
+        id: promo.id,
+        name: promo.name,
+        amount: candidate,
+        productIds: new Set(eligible.map((p) => p.product.id)),
+      });
     }
   }
-  return { priced, subtotal, discount, promotion, total: subtotal - discount };
+  let applied: typeof candidates = [];
+  if (catalog.promosStack) {
+    // Promotions on different products add up; when two count the same
+    // product only the bigger one applies, so no unit is discounted twice.
+    // From biggest to smallest, ties by id: the POS (`stackPromos`) breaks
+    // them the same way.
+    const taken = new Set<string>();
+    for (
+      const c of [...candidates].sort((a, b) =>
+        b.amount - a.amount || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
+      )
+    ) {
+      if ([...c.productIds].some((id) => taken.has(id))) continue;
+      c.productIds.forEach((id) => taken.add(id));
+      applied.push(c);
+    }
+  } else {
+    // Older apps: the best single promotion; on a tie, the first one.
+    const best = candidates.reduce<typeof candidates[number] | null>(
+      (top, c) => (!top || c.amount > top.amount ? c : top),
+      null,
+    );
+    applied = best ? [best] : [];
+  }
+  const discount = applied.reduce((sum, c) => sum + c.amount, 0);
+  // [promotions] one by one, so the storefront can translate each name.
+  const promotions = applied.map((c) => c.name);
+  return {
+    priced,
+    subtotal,
+    discount,
+    promotion: promotions.join(" + "),
+    promotions,
+    total: subtotal - discount,
+  };
 }
 
 /** WhatsApp de México en 10 dígitos. Acepta espacios y guiones, y quita lo que
