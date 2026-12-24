@@ -166,6 +166,121 @@ test("NxM matches POS, most valuable single promotion wins", () => {
   assert.equal(q.discount, 5000);
   assert.equal(q.promotion, "2x1");
 });
+test("promotions on different products add up only if the POS says so", () => {
+  // Alitas 2x1 y dos micheladas por $150 en el mismo pedido.
+  const c = catalog();
+  c.products[0].stock = undefined;
+  c.products[0].variants[0].price = 15000;
+  c.products.push({
+    ...c.products[0],
+    id: "m",
+    name: "Michelada",
+    variants: [{ id: "mv", name: "Normal", price: 9000 }],
+  });
+  const alitas = {
+    id: "b-alitas",
+    name: "Alitas 2x1",
+    daysMask: 0,
+    buy: 2,
+    pay: 1,
+    productIds: ["p"],
+    choiceIds: [],
+  };
+  const micheladas = {
+    id: "a-micheladas",
+    name: "Micheladas",
+    daysMask: 0,
+    buy: 2,
+    pay: 2,
+    fixedPriceCents: 15000,
+    productIds: ["m"],
+    choiceIds: [],
+  };
+  c.promotions = [micheladas, alitas];
+  const rows = [
+    line({ quantity: 2 }),
+    line({ productId: "m", variantId: "mv", quantity: 2 }),
+  ];
+  // Caja de antes: solo la mejor (las alitas).
+  let q = quoteCart(c, rows);
+  assert.equal(q.subtotal, 48000);
+  assert.equal(q.discount, 15000);
+  assert.equal(q.promotion, "Alitas 2x1");
+  assert.deepEqual(q.promotions, ["Alitas 2x1"]);
+  // Caja nueva: las dos, de la que más descuenta a la que menos.
+  c.promosStack = true;
+  q = quoteCart(c, rows);
+  assert.equal(q.discount, 18000);
+  assert.equal(q.total, 30000);
+  assert.equal(q.promotion, "Alitas 2x1 + Micheladas");
+  assert.deepEqual(q.promotions, ["Alitas 2x1", "Micheladas"]);
+  // Con una sola en el carrito, igual que antes.
+  assert.equal(quoteCart(c, [line({ quantity: 2 })]).discount, 15000);
+  assert.match(
+    promotionConditions(c, alitas),
+    /Las promociones de productos distintos se suman al confirmar el pedido\.$/,
+  );
+  assert.match(
+    promotionConditions(c, alitas, "en"),
+    /Promotions on different items add up when you confirm your order\.$/,
+  );
+
+  // Dos promociones del mismo producto no se suman: entra la mejor.
+  c.promotions = [alitas, { ...alitas, id: "tres", name: "3x2", buy: 3, pay: 2 }];
+  q = quoteCart(c, [line({ quantity: 4 })]);
+  assert.equal(q.discount, 30000);
+  assert.equal(q.promotion, "Alitas 2x1");
+  // Aunque la otra incluya además un producto distinto.
+  c.promotions = [
+    alitas,
+    { ...micheladas, id: "mixta", name: "Mixta", productIds: ["p", "m"], fixedPriceCents: 20000 },
+  ];
+  q = quoteCart(c, rows);
+  // Mixta: (150+150−200) + 0 = 100; 2x1: 150. Chocan en las alitas.
+  assert.equal(q.discount, 15000);
+  assert.equal(q.promotion, "Alitas 2x1");
+});
+test("stacked promotions break ties by id, like the POS", () => {
+  // «b» y «a» chocan en x; «c» solo choca con «b». Según quién gane el empate
+  // el descuento es 200 o 100: tiene que salir lo mismo que en la caja
+  // (stackPromos en la app), sin importar el orden del catálogo.
+  const c = catalog();
+  c.promosStack = true;
+  const product = (id) => ({
+    ...c.products[0],
+    id,
+    name: id,
+    stock: undefined,
+    options: [],
+    variants: [{ id: `${id}v`, name: "Normal", price: 10000 }],
+  });
+  c.products = [product("x"), product("y")];
+  const promo = (id, productIds, extra = {}) => ({
+    id,
+    name: id,
+    daysMask: 0,
+    buy: 2,
+    pay: 1,
+    productIds,
+    choiceIds: [],
+    ...extra,
+  });
+  const a = promo("a", ["x"]);
+  // Dos piezas de x o y por $150: con las cuatro, dos grupos que ahorran $50
+  // cada uno. También descuenta $100.
+  const b = promo("b", ["x", "y"], { pay: 2, fixedPriceCents: 15000 });
+  const other = promo("c", ["y"]);
+  const rows = [
+    { productId: "x", variantId: "xv", choiceIds: [], quantity: 2, notes: "" },
+    { productId: "y", variantId: "yv", choiceIds: [], quantity: 2, notes: "" },
+  ];
+  for (const order of [[a, b, other], [b, a, other], [other, b, a]]) {
+    c.promotions = order;
+    const q = quoteCart(c, rows);
+    assert.deepEqual(q.promotions, ["a", "c"]);
+    assert.equal(q.discount, 20000);
+  }
+});
 test("NxM follows the rule of the POS that published the menu", () => {
   // 3x2 con 4 piezas de $260 y 2 de $180.
   const c = catalog();

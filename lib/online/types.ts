@@ -30,6 +30,13 @@ export type Catalog = {
    */
   promosFreeCheapest?: boolean;
   /**
+   * La caja que publicó el menú suma en un pedido las promociones de
+   * productos distintos; si dos incluyen el mismo producto, entra la que más
+   * descuenta. Sin esto (cajas anteriores a esa regla) se aplica una sola, la
+   * mejor. Ver [quoteCart].
+   */
+  promosStack?: boolean;
+  /**
    * Cómo acepta que le paguen a domicilio. Sin esto el menú no pregunta nada
    * (como antes). La cuenta se enseña solo a quien elige transferencia.
    */
